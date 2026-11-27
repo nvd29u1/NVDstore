@@ -15,8 +15,8 @@ private nonisolated(unsafe) var appGroupsCache: [URL: (modDate: Date?, groups: [
 // @livecontainer
 private extension Bundle {
     @objc dynamic static let activeBundle: Bundle = Bundle.main
-    @objc dynamic static let storeAppBundleIdentifier = "com.NVD.sidestore"
-    @objc dynamic static let appbundleIdentifier = "com.NVD.sidestore"
+    @objc dynamic static let storeAppBundleIdentifier = "com.NVD.store"
+    @objc dynamic static let appbundleIdentifier = "com.NVD.store"
 }
 
 public extension Bundle

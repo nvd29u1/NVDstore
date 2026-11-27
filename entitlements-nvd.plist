@@ -3,10 +3,10 @@
 <plist version="1.0">
 <dict>
 	<key>application-identifier</key>
-	<string>com.NVD.sidestore</string>
+	<string>com.NVD.store</string>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.NVD.sidestore</string>
+		<string>group.com.NVD.store</string>
 	</array>
 </dict>
 </plist>

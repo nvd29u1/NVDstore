@@ -1,9 +1,9 @@
-NVD SideStore — fork notice
+NVDstore — fork notice
 ---------------------------
 This repository is a modified fork of SideStore (https://github.com/SideStore/SideStore),
 itself a fork of AltStore by Riley Testut. The license below (GNU Affero General
 Public License v3.0) applies unchanged to this fork and to the original code.
-NVD changes: rebranded to "NVD SideStore" (bundle ID com.NVD.sidestore), Vietnamese
+NVD changes: rebranded to "NVDstore" (bundle ID com.NVD.store), Vietnamese
 localization, cellular refresh enabled by default, daily background refresh via
 BGAppRefreshTask. The corresponding modified source must be made public when the
 app is distributed, as required by AGPL-3.0.

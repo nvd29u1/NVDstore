@@ -2,7 +2,7 @@
 //  DailyRefreshScheduler.swift
 //  SideStore (NVD)
 //
-//  NVD SideStore: tu dong gia han hang ngay bang BGAppRefreshTask.
+//  NVDstore: tu dong gia han hang ngay bang BGAppRefreshTask.
 //  GIOI HAN iOS: BGAppRefreshTask khong bao dam chay dung gio moi ngay —
 //  iOS tu quyet thoi diem chay dua tren thoi quen mo app, muc pin, mang.
 //  Tac vu nay chi "xin" iOS chay lai sau ~24h; background fetch + dich vu
@@ -16,7 +16,7 @@ import UIKit
 import UserNotifications
 
 enum DailyRefreshScheduler {
-    static let taskIdentifier = "com.NVD.sidestore.dailyrefresh"
+    static let taskIdentifier = "com.NVD.store.dailyrefresh"
     static let interval: TimeInterval = 24 * 60 * 60
 
     static func registerIfNeeded() {

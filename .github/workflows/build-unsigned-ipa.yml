@@ -1,11 +1,11 @@
-# Build NVD SideStore 1.0 (unsigned) trên macOS rồi ký ad-hoc bằng zsign.
+# Build NVDstore 1.0 (unsigned) trên macOS rồi ký ad-hoc bằng zsign.
 #
 # Đường build đúng (theo Makefile gốc): xcodebuild archive với
 # CODE_SIGNING_REQUIRED=NO + CODE_SIGNING_ALLOWED=NO +
 # AD_HOC_CODE_SIGNING_ALLOWED=YES — KHÔNG dùng team của upstream
 # (S32Z3HMYVQ trong Build.xcconfig bị ghi đè bằng team giả XYZ0123456
 # ở dòng lệnh, chỉ để build unsigned) và KHÔNG dùng team nào khác.
-# ORG_IDENTIFIER=com.NVD để bundle ID Release ra com.NVD.sidestore.
+# ORG_IDENTIFIER=com.NVD để bundle ID Release ra com.NVD.store.
 #
 # Sau build: fake-sign app SideBackup lồng trong (ldid, chỉ để giữ
 # entitlements App Group — zsign không chạm tới file .ipa lồng trong),
@@ -90,7 +90,7 @@ jobs:
           echo "Name: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$APP/Info.plist")"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" = "1.0"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")" = "1"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.NVD.sidestore"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.NVD.store"
 
       - name: Fake-sign nested SideBackup (giữ App Group)
         run: |
@@ -100,7 +100,7 @@ jobs:
             echo "No nested SideBackup.ipa, skipping"
             exit 0
           fi
-          sed 's/group\.$(APP_GROUP_IDENTIFIER)/group.com.NVD.sidestore/' \
+          sed 's/group\.$(APP_GROUP_IDENTIFIER)/group.com.NVD.store/' \
             SideBackup/SideBackup.entitlements > /tmp/sidebackup-entitlements.plist
           cat /tmp/sidebackup-entitlements.plist
           mkdir -p /tmp/sb && ditto -x -k "$APP/SideBackup.ipa" /tmp/sb
@@ -113,12 +113,12 @@ jobs:
       - name: Build unsigned IPA
         run: |
           set -euo pipefail
-          rm -rf Payload NVD-SideStore-1.0-VN.ipa
+          rm -rf Payload NVDstore-1.0-VN.ipa
           mkdir -p Payload
           cp -R SideStore.xcarchive/Products/Applications/SideStore.app/ Payload/SideStore.app/
-          ditto -c -k --sequesterRsrc --keepParent Payload NVD-SideStore-1.0-VN.ipa
-          ls -l NVD-SideStore-1.0-VN.ipa
-          shasum -a 256 NVD-SideStore-1.0-VN.ipa
+          ditto -c -k --sequesterRsrc --keepParent Payload NVDstore-1.0-VN.ipa
+          ls -l NVDstore-1.0-VN.ipa
+          shasum -a 256 NVDstore-1.0-VN.ipa
 
       - name: Build zsign from source
         run: |
@@ -133,28 +133,28 @@ jobs:
       - name: Sign IPA ad-hoc with zsign
         run: |
           set -euo pipefail
-          ./zsign-src/bin/zsign -a -z 9 -e entitlements-nvd.plist -o NVD-SideStore-1.0-VN-pig-adhoc.ipa NVD-SideStore-1.0-VN.ipa
-          ls -l NVD-SideStore-1.0-VN-pig-adhoc.ipa
-          shasum -a 256 NVD-SideStore-1.0-VN-pig-adhoc.ipa
+          ./zsign-src/bin/zsign -a -z 9 -e entitlements-nvd.plist -o NVDstore-1.0-VN-pig-adhoc.ipa NVDstore-1.0-VN.ipa
+          ls -l NVDstore-1.0-VN-pig-adhoc.ipa
+          shasum -a 256 NVDstore-1.0-VN-pig-adhoc.ipa
 
       - name: Verify signed IPA
         run: |
           set -euo pipefail
-          mkdir -p verify && ditto -x -k NVD-SideStore-1.0-VN-pig-adhoc.ipa verify
+          mkdir -p verify && ditto -x -k NVDstore-1.0-VN-pig-adhoc.ipa verify
           test -d verify/Payload/SideStore.app
           test -d verify/Payload/SideStore.app/_CodeSignature
           /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" verify/Payload/SideStore.app/Info.plist
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' verify/Payload/SideStore.app/Info.plist)" = "1"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' verify/Payload/SideStore.app/Info.plist)" = "com.NVD.sidestore"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' verify/Payload/SideStore.app/Info.plist)" = "com.NVD.store"
           codesign -dvvv verify/Payload/SideStore.app 2>&1 | tail -5
           codesign -d --entitlements :- verify/Payload/SideStore.app 2>/dev/null | grep -A2 application-groups
-          test -z "$(unzip -l NVD-SideStore-1.0-VN-pig-adhoc.ipa | grep '\.part' || true)"
+          test -z "$(unzip -l NVDstore-1.0-VN-pig-adhoc.ipa | grep '\.part' || true)"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: nvd-sidestore-1.0
+          name: nvdstore-1.0
           path: |
-            NVD-SideStore-1.0-VN-pig-adhoc.ipa
-            NVD-SideStore-1.0-VN.ipa
+            NVDstore-1.0-VN-pig-adhoc.ipa
+            NVDstore-1.0-VN.ipa
           if-no-files-found: error

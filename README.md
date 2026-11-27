@@ -1,45 +1,45 @@
-# NVD SideStore
+# NVDstore
 
-> **Bản cá nhân hoá của [SideStore](https://github.com/SideStore/SideStore) (nhánh `develop`): đổi thương hiệu thành NVD SideStore, giao diện tiếng Việt, gia hạn qua 4G mặc định BẬT và tự động gia hạn hằng ngày.**
+> **Bản cá nhân hoá của [SideStore](https://github.com/SideStore/SideStore) (nhánh `develop`): đổi thương hiệu thành NVDstore, giao diện tiếng Việt, gia hạn qua 4G mặc định BẬT và tự động gia hạn hằng ngày.**
 >
-> A personalised fork of [SideStore](https://github.com/SideStore/SideStore) (`develop` branch): rebranded as NVD SideStore, Vietnamese interface, cellular refresh ON by default, and automatic daily refresh.
+> A personalised fork of [SideStore](https://github.com/SideStore/SideStore) (`develop` branch): rebranded as NVDstore, Vietnamese interface, cellular refresh ON by default, and automatic daily refresh.
 
-[![Platform: iOS 15.0+](https://img.shields.io/badge/Platform-iOS%2015.0%2B-lightgrey.svg)](https://github.com/nvd29u1/NVD-SideStore)
-[![Language: Swift](https://img.shields.io/badge/Language-Swift-orange.svg)](https://github.com/nvd29u1/NVD-SideStore)
+[![Platform: iOS 15.0+](https://img.shields.io/badge/Platform-iOS%2015.0%2B-lightgrey.svg)](https://github.com/nvd29u1/NVDstore)
+[![Language: Swift](https://img.shields.io/badge/Language-Swift-orange.svg)](https://github.com/nvd29u1/NVDstore)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 
 ## Ghi công / Attribution
 
-NVD SideStore dựa trên [SideStore](https://github.com/SideStore/SideStore) — bản thân SideStore là fork của [AltStore](https://github.com/rileytestut/AltStore) của Riley Testut. Bản fork này giữ nguyên giấy phép **GNU Affero General Public License v3.0** — xem `LICENSE`. Khi phát hành app, mã nguồn đã sửa đổi của bản fork này được công khai tại repo này (nghĩa vụ AGPL-3.0).
+NVDstore dựa trên [SideStore](https://github.com/SideStore/SideStore) — bản thân SideStore là fork của [AltStore](https://github.com/rileytestut/AltStore) của Riley Testut. Bản fork này giữ nguyên giấy phép **GNU Affero General Public License v3.0** — xem `LICENSE`. Khi phát hành app, mã nguồn đã sửa đổi của bản fork này được công khai tại repo này (nghĩa vụ AGPL-3.0).
 
-NVD SideStore is based on [SideStore](https://github.com/SideStore/SideStore), itself a fork of [AltStore](https://github.com/rileytestut/AltStore) by Riley Testut. This fork keeps the **GNU Affero General Public License v3.0** — see `LICENSE`. When the app is distributed, the modified source code of this fork is published in this repository (AGPL-3.0 obligation).
+NVDstore is based on [SideStore](https://github.com/SideStore/SideStore), itself a fork of [AltStore](https://github.com/rileytestut/AltStore) by Riley Testut. This fork keeps the **GNU Affero General Public License v3.0** — see `LICENSE`. When the app is distributed, the modified source code of this fork is published in this repository (AGPL-3.0 obligation).
 
 ## Thay đổi so với bản gốc / Changes from upstream
 
-- Tên app "NVD SideStore", bundle ID `com.NVD.sidestore`, App Group `group.com.NVD.sidestore`, logo lợn.
+- Tên app "NVDstore", bundle ID `com.NVD.store`, App Group `group.com.NVD.store`, logo lợn.
 - Giao diện tiếng Việt: `AltStore/Resources/vi.lproj/` (464/597 chuỗi gốc đã dịch, ~78%).
 - **Gia hạn qua 4G mặc định BẬT** (Cài đặt → Gia hạn qua 4G): chỉ cài lại provisioning profile (vài KB), tốn rất ít dữ liệu. Cần tự tạo 2 Phím tắt `TurnOffData` / `TurnOnData` trong app Shortcuts; không dùng chung được với WireGuard EMP.
-- **Tự động gia hạn hằng ngày** (Cài đặt → Gia hạn hằng ngày, mặc định BẬT): đăng ký `BGAppRefreshTask` (`com.NVD.sidestore.dailyrefresh`), chạy lại đường gia hạn nền sẵn có và báo kết quả bằng thông báo local. iOS tự quyết thời điểm chạy nên không bảo đảm đúng giờ mỗi ngày.
+- **Tự động gia hạn hằng ngày** (Cài đặt → Gia hạn hằng ngày, mặc định BẬT): đăng ký `BGAppRefreshTask` (`com.NVD.store.dailyrefresh`), chạy lại đường gia hạn nền sẵn có và báo kết quả bằng thông báo local. iOS tự quyết thời điểm chạy nên không bảo đảm đúng giờ mỗi ngày.
 - Máy chủ Anisette mặc định không đổi (On-Device Anisette mặc định BẬT).
 
-- App name "NVD SideStore", bundle ID `com.NVD.sidestore`, App Group `group.com.NVD.sidestore`, pig logo.
+- App name "NVDstore", bundle ID `com.NVD.store`, App Group `group.com.NVD.store`, pig logo.
 - Vietnamese interface: `AltStore/Resources/vi.lproj/` (464/597 original strings translated, ~78%).
 - **Cellular refresh ON by default** (Settings → Cellular Refresh): only reinstalls the provisioning profile (a few KB), uses very little data. Requires two user-created Shortcuts named `TurnOffData` / `TurnOnData`; incompatible with WireGuard EMP.
-- **Automatic daily refresh** (Settings → Daily Refresh, ON by default): registers a `BGAppRefreshTask` (`com.NVD.sidestore.dailyrefresh`), reuses the existing background refresh path and reports the result with a local notification. iOS decides when it runs, so it is not guaranteed to run at a fixed time every day.
+- **Automatic daily refresh** (Settings → Daily Refresh, ON by default): registers a `BGAppRefreshTask` (`com.NVD.store.dailyrefresh`), reuses the existing background refresh path and reports the result with a local notification. iOS decides when it runs, so it is not guaranteed to run at a fixed time every day.
 - Default Anisette server unchanged (On-Device Anisette ON by default).
 
 ## Cài đặt / Installation
 
 **Tiếng Việt:**
 
-1. Tải file IPA ở mục [Releases](https://github.com/nvd29u1/NVD-SideStore/releases) (bản `NVD-SideStore-1.0-VN-pig-adhoc.ipa`).
+1. Tải file IPA ở mục [Releases](https://github.com/nvd29u1/NVDstore/releases) (bản `NVDstore-1.0-VN-pig-adhoc.ipa`).
 2. Cài IPA bằng SideStore/AltStore hoặc sideload bằng chứng chỉ của bạn (cần Apple ID cá nhân).
 3. Mở app lần đầu, đăng nhập Apple ID và ghép nối với máy tính theo hướng dẫn trong app (xem tài liệu gốc của SideStore).
 4. Bật "Gia hạn hằng ngày" và "Gia hạn qua 4G" trong Cài đặt (cả hai mặc định BẬT).
 
 **English:**
 
-1. Download the IPA from [Releases](https://github.com/nvd29u1/NVD-SideStore/releases) (`NVD-SideStore-1.0-VN-pig-adhoc.ipa`).
+1. Download the IPA from [Releases](https://github.com/nvd29u1/NVDstore/releases) (`NVDstore-1.0-VN-pig-adhoc.ipa`).
 2. Install the IPA with SideStore/AltStore, or sideload it with your own certificate (a personal Apple ID is required).
 3. On first launch, sign in with your Apple ID and pair with your computer following the in-app instructions (see the upstream SideStore docs).
 4. Enable "Daily Refresh" and "Cellular Refresh" in Settings (both are ON by default).

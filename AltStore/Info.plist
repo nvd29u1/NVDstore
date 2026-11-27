@@ -13,7 +13,7 @@
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.NVD.sidestore.dailyrefresh</string>
+		<string>com.NVD.store.dailyrefresh</string>
 	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>
@@ -61,7 +61,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>NVD SideStore General</string>
+			<string>NVDstore General</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>sidestore</string>
@@ -71,7 +71,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>NVD SideStore Backup</string>
+			<string>NVDstore Backup</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>sidestore-$(PRODUCT_BUNDLE_IDENTIFIER)</string>
@@ -87,8 +87,8 @@
 	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
-		<string>sidestore-com.NVD.sidestore</string>
-		<string>sidestore-com.NVD.sidestore.Beta</string>
+		<string>sidestore-com.NVD.store</string>
+		<string>sidestore-com.NVD.store.Beta</string>
 		<string>localdevvpn</string>
 	</array>
 	<key>LSRequiresIPhoneOS</key>
@@ -173,7 +173,7 @@
 		<string>_vnc._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>NVD SideStore can use local network access to discover Bonjour (mDNS) services on your network. This is not required for core functionality.</string>
+	<string>NVDstore can use local network access to discover Bonjour (mDNS) services on your network. This is not required for core functionality.</string>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>RefreshAllIntent</string>
@@ -181,7 +181,7 @@
 	</array>
 	<key>OSLogPreferences</key>
 	<dict>
-		<key>com.NVD.sidestore</key>
+		<key>com.NVD.store</key>
 		<dict>
 			<key>AltJIT</key>
 			<dict>
@@ -245,9 +245,9 @@
 		<string>processing</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>NVD SideStore uses location updates to keep background operations active.</string>
+	<string>NVDstore uses location updates to keep background operations active.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>NVD SideStore uses location updates to keep background operations active.</string>
+	<string>NVDstore uses location updates to keep background operations active.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
