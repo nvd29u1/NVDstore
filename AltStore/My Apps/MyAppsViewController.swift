@@ -1559,8 +1559,8 @@ private extension MyAppsViewController
                 toast = ToastView(error: error, opensLog: false)
                 break
             case .success:
-                toast = ToastView(text: "Import Backup successful for \(installedApp.name)",
-                                  detailText: "Use 'Restore Backup' option to restore data from this imported backup")
+                toast = ToastView(text: "Nhập bản sao lưu thành công cho \(installedApp.name)",
+                                  detailText: "Dùng mục 'Khôi phục bản sao lưu' để khôi phục dữ liệu từ bản sao lưu này")
             }
             DispatchQueue.main.async {
                 toast.show(in: self)
@@ -1883,7 +1883,7 @@ private extension MyAppsViewController
                 debugLog("\(error)")
                 await MainActor.run {
                     let toastView = ToastView(error: error.withLocalizedTitle(NSLocalizedString("Unable to Check for Updates", comment: "")))
-                    toastView.addTarget(nil, action: #selector(TabBarController.presentSources), for: .touchUpInside)
+                    // NVD 1.1: toast chi bao loi, khong mo Sources (da go khoi UI).
                     toastView.show(in: self)
                 }
             }

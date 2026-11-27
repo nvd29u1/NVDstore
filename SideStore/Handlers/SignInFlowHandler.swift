@@ -758,11 +758,11 @@ class SignInFlowHandler: AnyObject, SignInHandler, AnisetteServerHandler {
         }
         
         return await withCheckedContinuation { continuation in
-            let alert = UIAlertController(title: "WARNING: Outdated anisette server", message: "We've detected you are using an older anisette server. Using this server has a higher likelihood of locking your account and causing other issues. Are you sure you want to continue?", preferredStyle: UIAlertController.Style.alert)
-            alert.addAction(UIAlertAction(title: "Continue", style: UIAlertAction.Style.destructive, handler: { action in
+            let alert = UIAlertController(title: "CẢNH BÁO: Máy chủ Anisette đã cũ", message: "Đã phát hiện máy chủ Anisette đang dùng là bản cũ. Dùng máy chủ này có nguy cơ khóa tài khoản cao hơn và gây ra các lỗi khác. Tiếp tục không?", preferredStyle: UIAlertController.Style.alert)
+            alert.addAction(UIAlertAction(title: "Tiếp tục", style: UIAlertAction.Style.destructive, handler: { action in
                 continuation.resume(returning: true)
             }))
-            alert.addAction(UIAlertAction(title: "Cancel", style: UIAlertAction.Style.cancel, handler: { action in
+            alert.addAction(UIAlertAction(title: "Hủy", style: UIAlertAction.Style.cancel, handler: { action in
                 continuation.resume(returning: false)
             }))
             

@@ -312,7 +312,7 @@ private extension BrowseViewController
             if self.dataSource.itemCount > 0
             {
                 let toastView = ToastView(error: error)
-                toastView.addTarget(nil, action: #selector(TabBarController.presentSources), for: .touchUpInside)
+                // NVD 1.1: toast chi bao loi, khong mo Sources (da go khoi UI).
                 toastView.show(in: self)
             }
         }

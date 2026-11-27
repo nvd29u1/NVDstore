@@ -1,8 +1,16 @@
 # NVDstore
 
-> **Bản cá nhân hoá của [SideStore](https://github.com/SideStore/SideStore) (nhánh `develop`): đổi thương hiệu thành NVDstore, giao diện tiếng Việt, gia hạn qua 4G mặc định BẬT và tự động gia hạn hằng ngày.**
+> **Bản cá nhân hoá của [SideStore](https://github.com/SideStore/SideStore) (nhánh `develop`): đổi thương hiệu thành NVDstore, giao diện tiếng Việt hoàn toàn, chỉ 3 tab — Quản lý, App đã cài, Cài đặt — gia hạn qua 4G mặc định BẬT và tự động gia hạn hằng ngày.**
 >
-> A personalised fork of [SideStore](https://github.com/SideStore/SideStore) (`develop` branch): rebranded as NVDstore, Vietnamese interface, cellular refresh ON by default, and automatic daily refresh.
+> A personalised fork of [SideStore](https://github.com/SideStore/SideStore) (`develop` branch): rebranded as NVDstore, fully Vietnamese interface, only 3 tabs — Manage, Installed Apps, Settings — cellular refresh ON by default, and automatic daily refresh.
+
+## Bản 1.1 / Version 1.1
+
+- Chỉ còn 3 tab: **Quản lý** (công tắc Tự bật LocalDevVPN, Tự động gia hạn hằng ngày, Cho phép gia hạn qua 4G + trạng thái lần gia hạn gần nhất/tới), **App đã cài** (danh sách app, hạn chứng chỉ, gia hạn tay), **Cài đặt và Đăng nhập** (cài đặt + đăng nhập Apple ID ở đầu tab). Tab News, Sources và Trang chủ đã gỡ khỏi thanh tab; màn Sources vẫn mở được dạng modal khi app cần (vd bấm "thêm nguồn" ở thông báo).
+- Giao diện tiếng Việt hoàn toàn: mọi chuỗi tĩnh trong code, SwiftUI và storyboard/XIB đã dịch (kể cả màn hình ít dùng); chỉ còn vài chuỗi mẫu chứa giá trị động lúc chạy (tên tệp, email, mã lỗi) không dịch được bằng bảng dịch.
+
+- Only 3 tabs: **Manage** (Auto-enable LocalDevVPN, Daily Refresh, Allow refresh over cellular data + last/next refresh status), **Installed Apps** (installed apps, certificate expiry, manual refresh), **Settings & Sign-in** (settings + Apple ID sign-in at the top of the tab). The News, Sources and Home tabs were removed from the tab bar; the Sources screen still opens as a modal when needed (e.g. tapping "add source" in a toast).
+- Fully Vietnamese interface: every static string in code, SwiftUI and storyboards/XIBs is translated (including rarely used screens); only a few templates containing runtime values (file names, emails, error details) cannot be translated through the string table.
 
 [![Platform: iOS 15.0+](https://img.shields.io/badge/Platform-iOS%2015.0%2B-lightgrey.svg)](https://github.com/nvd29u1/NVDstore)
 [![Language: Swift](https://img.shields.io/badge/Language-Swift-orange.svg)](https://github.com/nvd29u1/NVDstore)
@@ -17,48 +25,54 @@ NVDstore is based on [SideStore](https://github.com/SideStore/SideStore), itself
 ## Thay đổi so với bản gốc / Changes from upstream
 
 - Tên app "NVDstore", bundle ID `com.NVD.store`, App Group `group.com.NVD.store`, logo lợn.
-- Giao diện tiếng Việt: `AltStore/Resources/vi.lproj/` (464/597 chuỗi gốc đã dịch, ~78%).
-- **Gia hạn qua 4G mặc định BẬT** (Cài đặt → Gia hạn qua 4G): chỉ cài lại provisioning profile (vài KB), tốn rất ít dữ liệu. Cần tự tạo 2 Phím tắt `TurnOffData` / `TurnOnData` trong app Shortcuts; không dùng chung được với WireGuard EMP.
-- **Tự động gia hạn hằng ngày** (Cài đặt → Gia hạn hằng ngày, mặc định BẬT): đăng ký `BGAppRefreshTask` (`com.NVD.store.dailyrefresh`), chạy lại đường gia hạn nền sẵn có và báo kết quả bằng thông báo local. iOS tự quyết thời điểm chạy nên không bảo đảm đúng giờ mỗi ngày.
+- Giao diện tiếng Việt hoàn toàn: `AltStore/Resources/vi.lproj/` (toàn bộ chuỗi tĩnh đã dịch; xem mục Bản 1.1).
+- **Quản lý tập trung ở tab Quản lý**: công tắc Tự bật LocalDevVPN (mặc định BẬT, nối vào chế độ `useLocalVPN` sẵn có), Tự động gia hạn hằng ngày và Cho phép gia hạn qua 4G, kèm trạng thái lần gia hạn gần nhất (đọc từ `RefreshAttempt`) và lần tới.
+- **Gia hạn qua 4G mặc định BẬT** (tab Quản lý → Cho phép gia hạn qua 4G): chỉ cài lại provisioning profile (vài KB), tốn rất ít dữ liệu. Cần tự tạo 2 Phím tắt `TurnOffData` / `TurnOnData` trong app Shortcuts; không dùng chung được với WireGuard EMP.
+- **Tự động gia hạn hằng ngày** (tab Quản lý → Tự động gia hạn hằng ngày, mặc định BẬT): đăng ký `BGAppRefreshTask` (`com.NVD.store.dailyrefresh`), chạy lại đường gia hạn nền sẵn có và báo kết quả bằng thông báo local. iOS tự quyết thời điểm chạy nên không bảo đảm đúng giờ mỗi ngày.
 - Máy chủ Anisette mặc định không đổi (On-Device Anisette mặc định BẬT).
 
 - App name "NVDstore", bundle ID `com.NVD.store`, App Group `group.com.NVD.store`, pig logo.
-- Vietnamese interface: `AltStore/Resources/vi.lproj/` (464/597 original strings translated, ~78%).
-- **Cellular refresh ON by default** (Settings → Cellular Refresh): only reinstalls the provisioning profile (a few KB), uses very little data. Requires two user-created Shortcuts named `TurnOffData` / `TurnOnData`; incompatible with WireGuard EMP.
-- **Automatic daily refresh** (Settings → Daily Refresh, ON by default): registers a `BGAppRefreshTask` (`com.NVD.store.dailyrefresh`), reuses the existing background refresh path and reports the result with a local notification. iOS decides when it runs, so it is not guaranteed to run at a fixed time every day.
+- Fully Vietnamese interface: `AltStore/Resources/vi.lproj/` (all static strings translated; see Version 1.1).
+- **Central management in the Manage tab**: Auto-enable LocalDevVPN (ON by default, wired to the existing `useLocalVPN` mode), Daily Refresh and Allow refresh over cellular data, plus the last refresh status (read from `RefreshAttempt`) and the next one.
+- **Cellular refresh ON by default** (Manage tab → Allow refresh over cellular data): only reinstalls the provisioning profile (a few KB), uses very little data. Requires two user-created Shortcuts named `TurnOffData` / `TurnOnData`; incompatible with WireGuard EMP.
+- **Automatic daily refresh** (Manage tab → Daily Refresh, ON by default): registers a `BGAppRefreshTask` (`com.NVD.store.dailyrefresh`), reuses the existing background refresh path and reports the result with a local notification. iOS decides when it runs, so it is not guaranteed to run at a fixed time every day.
 - Default Anisette server unchanged (On-Device Anisette ON by default).
 
 ## Cài đặt / Installation
 
 **Tiếng Việt:**
 
-1. Tải file IPA ở mục [Releases](https://github.com/nvd29u1/NVDstore/releases) (bản `NVDstore-1.0-VN-pig-adhoc.ipa`).
+1. Tải file IPA ở mục [Releases](https://github.com/nvd29u1/NVDstore/releases) (bản `NVDstore-1.1-VN-pig-adhoc.ipa`).
 2. Cài IPA bằng SideStore/AltStore hoặc sideload bằng chứng chỉ của bạn (cần Apple ID cá nhân).
 3. Mở app lần đầu, đăng nhập Apple ID và ghép nối với máy tính theo hướng dẫn trong app (xem tài liệu gốc của SideStore).
-4. Bật "Gia hạn hằng ngày" và "Gia hạn qua 4G" trong Cài đặt (cả hai mặc định BẬT).
+4. Các công tắc "Tự động gia hạn hằng ngày" và "Cho phép gia hạn qua 4G" nằm ở tab Quản lý (cả hai mặc định BẬT).
 
 **English:**
 
-1. Download the IPA from [Releases](https://github.com/nvd29u1/NVDstore/releases) (`NVDstore-1.0-VN-pig-adhoc.ipa`).
+1. Download the IPA from [Releases](https://github.com/nvd29u1/NVDstore/releases) (`NVDstore-1.1-VN-pig-adhoc.ipa`).
 2. Install the IPA with SideStore/AltStore, or sideload it with your own certificate (a personal Apple ID is required).
 3. On first launch, sign in with your Apple ID and pair with your computer following the in-app instructions (see the upstream SideStore docs).
-4. Enable "Daily Refresh" and "Cellular Refresh" in Settings (both are ON by default).
+4. The "Daily Refresh" and "Cellular Refresh" switches live in the Manage tab (both are ON by default).
 
 ## Cách dùng / Usage
 
 **Tiếng Việt:**
 
 - **Gia hạn app:** app tự gia hạn các app đã cài trước khi chứng chỉ 7 ngày hết hạn. Mở app thường xuyên để iOS ưu tiên cho chạy nền.
-- **Gia hạn ngay:** vào tab "Ứng dụng của tôi", kéo xuống để gia hạn tất cả, hoặc dùng Phím tắt "Refresh All Apps" trong app Shortcuts.
-- **Gia hạn qua 4G:** bật trong Cài đặt → Gia hạn qua 4G. Tạo 2 Phím tắt `TurnOffData` (tắt dữ liệu di động) và `TurnOnData` (bật lại) trong app Shortcuts trước khi dùng.
-- **Gia hạn hằng ngày:** bật trong Cài đặt → Gia hạn hằng ngày. App báo kết quả bằng thông báo (kể cả khi mất mạng).
+- **Gia hạn ngay:** vào tab "App đã cài", kéo xuống để gia hạn tất cả, hoặc dùng Phím tắt "Refresh All Apps" trong app Shortcuts.
+- **Cài file IPA:** mở file IPA (Chia sẻ → NVDstore) hoặc bấm nút thêm app trong tab "App đã cài".
+- **Gia hạn qua 4G:** bật trong tab Quản lý → Cho phép gia hạn qua 4G. Tạo 2 Phím tắt `TurnOffData` (tắt dữ liệu di động) và `TurnOnData` (bật lại) trong app Shortcuts trước khi dùng.
+- **Gia hạn hằng ngày:** bật trong tab Quản lý → Tự động gia hạn hằng ngày. App báo kết quả bằng thông báo (kể cả khi mất mạng). Trạng thái lần gia hạn gần nhất và lần tới xem ở tab Quản lý.
+- **Đăng nhập Apple ID:** tab "Cài đặt", mục đầu tiên trên cùng.
 
 **English:**
 
 - **Refreshing apps:** the app refreshes installed apps before the 7-day development certificate expires. Open the app regularly so iOS prioritises its background runs.
-- **Refresh now:** in the "My Apps" tab, pull down to refresh all, or use the "Refresh All Apps" shortcut in the Shortcuts app.
-- **Cellular refresh:** enable it in Settings → Cellular Refresh. Create two Shortcuts named `TurnOffData` (turn off mobile data) and `TurnOnData` (turn it back on) in the Shortcuts app first.
-- **Daily refresh:** enable it in Settings → Daily Refresh. The app reports the result with a notification (including when there is no network).
+- **Refresh now:** in the "Installed Apps" tab, pull down to refresh all, or use the "Refresh All Apps" shortcut in the Shortcuts app.
+- **Installing an IPA file:** open the IPA file (Share → NVDstore) or tap the add button in the "Installed Apps" tab.
+- **Cellular refresh:** enable it in the Manage tab → Allow refresh over cellular data. Create two Shortcuts named `TurnOffData` (turn off mobile data) and `TurnOnData` (turn it back on) in the Shortcuts app first.
+- **Daily refresh:** enable it in the Manage tab → Daily Refresh. The app reports the result with a notification (including when there is no network). The last and next refresh status is shown in the Manage tab.
+- **Apple ID sign-in:** the "Settings" tab, first section at the top.
 
 ## Về SideStore (bản gốc) / About SideStore (upstream)
 

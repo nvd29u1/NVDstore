@@ -6,15 +6,26 @@
 //  Copyright © 2019 Riley Testut. All rights reserved.
 //
 
+//  NVDstore 1.1: chi con 3 tab — Quan ly, App da cai, Cai dat.
+//  Tab News / Sources / Trang chu (Browse) da go khoi thanh tab VA go han
+//  moi diem vao con lai: ham presentSources (mo Sources dang modal) da xoa,
+//  cac toast loi nguon/cap nhat khong con bam mo Sources, deep link
+//  sidestore://source cung khong con xu ly (URLHandler tra ve false).
+//  Class/file Sources, News, Browse van nam trong repo (khong xoa loi),
+//  chi khong toi duoc tu UI nao con lai.
+//  - Duong cai IPA qua share sheet / nut them app KHONG doi: deep link
+//    importApp van duoc MyAppsViewController xu ly (importApp(_:)).
+//  - Tab Quan ly la SwiftUI ManagementView, chi noi cong tac vao co che
+//    san co (useLocalVPN, DailyRefreshScheduler, CellularRefreshManager).
+
 @preconcurrency import UIKit
+import SwiftUI
 
 extension TabBarController
 {
     private enum Tab: Int, CaseIterable
     {
-        case news
-        case sources
-        case browse
+        case manage
         case myApps
         case settings
     }
@@ -26,14 +37,11 @@ final class TabBarController: UITabBarController
     
     private var _viewDidAppear = false
     
-    private var sourcesViewController: SourcesViewController!
-    
     required init?(coder aDecoder: NSCoder)
     {
         super.init(coder: aDecoder)
         
         NotificationCenter.default.addObserver(self, selector: #selector(TabBarController.importApp(_:)), name: AppDelegate.importAppDeepLinkNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(TabBarController.presentSources(_:)), name: AppDelegate.addSourceDeepLinkNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(TabBarController.openErrorLog(_:)), name: ToastView.openErrorLogNotification, object: nil)
     }
     
@@ -42,11 +50,29 @@ final class TabBarController: UITabBarController
         super.viewDidLoad()
         debugLog("[TabBarController] viewDidLoad()")
         
-        let browseNavigationController = self.viewControllers![Tab.browse.rawValue] as! UINavigationController
-        browseNavigationController.tabBarItem.image = UIImage(systemName: "bag")
+        // Storyboard van dinh nghia 5 tab theo thu tu goc (news, sources,
+        // browse, myApps, settings). Chi giu lai My Apps + Settings, chen
+        // tab Quan ly len dau. Khong sua storyboard de tranh vo segue.
+        guard let allViewControllers = self.viewControllers, allViewControllers.count == 5,
+              let myAppsNavigationController = allViewControllers[3] as? UINavigationController,
+              let settingsNavigationController = allViewControllers[4] as? UINavigationController
+        else {
+            debugLog("[TabBarController] Unexpected storyboard tabs, keeping as-is")
+            return
+        }
         
-        let sourcesNavigationController = self.viewControllers![Tab.sources.rawValue] as! UINavigationController
-        self.sourcesViewController = sourcesNavigationController.viewControllers.first as? SourcesViewController
+        let manageViewController = UIHostingController(rootView: ManagementView())
+        manageViewController.tabBarItem = UITabBarItem(
+            title: NSLocalizedString("Manage", comment: ""),
+            image: UIImage(systemName: "slider.horizontal.3"),
+            tag: Tab.manage.rawValue
+        )
+        
+        myAppsNavigationController.tabBarItem.title = NSLocalizedString("My Apps", comment: "")
+        settingsNavigationController.tabBarItem.title = NSLocalizedString("Settings", comment: "")
+        
+        self.viewControllers = [manageViewController, myAppsNavigationController, settingsNavigationController]
+        self.selectedIndex = Tab.manage.rawValue
     }
     
     override func viewDidAppear(_ animated: Bool)
@@ -71,28 +97,6 @@ final class TabBarController: UITabBarController
         }
         
         super.performSegue(withIdentifier: identifier, sender: sender)
-    }
-}
-
-extension TabBarController
-{
-    @objc func presentSources(_ sender: Any)
-    {
-        if let presentedViewController = self.presentedViewController
-        {
-            presentedViewController.dismiss(animated: true) {
-                self.presentSources(sender)
-            }
-            
-            return
-        }
-                
-        if let notification = (sender as? Notification), let sourceURL = notification.userInfo?[AppDelegate.addSourceDeepLinkURLKey] as? URL
-        {
-            self.sourcesViewController?.deepLinkSourceURL = sourceURL
-        }
-        
-        self.selectedIndex = Tab.sources.rawValue
     }
 }
 

@@ -18,13 +18,11 @@ extension AppDelegate
 {
     nonisolated static let openPatreonSettingsDeepLinkNotification = Notification.Name(Bundle.Info.appbundleIdentifier + ".OpenPatreonSettingsDeepLinkNotification")
     nonisolated static let importAppDeepLinkNotification = Notification.Name(Bundle.Info.appbundleIdentifier + ".ImportAppDeepLinkNotification")
-    nonisolated static let addSourceDeepLinkNotification = Notification.Name(Bundle.Info.appbundleIdentifier + ".AddSourceDeepLinkNotification")
     
     nonisolated static let appBackupDidFinish = Notification.Name(Bundle.Info.appbundleIdentifier + ".AppBackupDidFinish")
     
     nonisolated static let importAppDeepLinkURLKey = "fileURL"
     nonisolated static let appBackupResultKey = "result"
-    nonisolated static let addSourceDeepLinkURLKey = "sourceURL"
     
     static func dumpSideBackupLogsIfNeeded() async {
         await Task.detached {
@@ -530,7 +528,7 @@ private extension AppDelegate
                     }
                     
                     let content = UNMutableNotificationContent()
-                    content.title = NSLocalizedString("New Update Available", comment: "")
+                    content.title = NSLocalizedString("Có bản cập nhật mới", comment: "")
                     content.body = String(format: NSLocalizedString("%@ %@ is now available for download.", comment: ""), update.name, latestSupportedVersion.localizedVersion)
                     content.sound = .default
                     
@@ -564,7 +562,7 @@ private extension AppDelegate
                 DispatchQueue.main.async {
                     if UIApplication.shared.applicationState == .active {
                         if !updates.isEmpty, let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.windows.first(where: { $0.isKeyWindow }) }).first {
-                            let toastView = ToastView(text: "New Update Available", detailText: "\(updates.count) update(s) available")
+                            let toastView = ToastView(text: "New Update Available", detailText: "Có \(updates.count) bản cập nhật")
                             toastView.show(in: window)
                         }
                     } else {

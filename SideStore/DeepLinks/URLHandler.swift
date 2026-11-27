@@ -64,15 +64,8 @@ class URLHandler {
             }
             return true
             
-        case "source":
-            let queryItems = components.queryItems?.reduce(into: [String: String]()) { $0[$1.name.lowercased()] = $1.value } ?? [:]
-            guard let sourceURLString = queryItems["url"], let sourceURL = URL(string: sourceURLString) else { return false }
-            
-            Task {
-                NotificationCenter.default.post(name: AppDelegate.addSourceDeepLinkNotification, object: nil, userInfo: [AppDelegate.addSourceDeepLinkURLKey: sourceURL])
-            }
-            return true
-            
+        // NVD 1.1: deep link them nguon (sidestore://source) da go — Sources
+        // khong con trong UI, khong con xu ly case "source" o day.
         case "pairing":
             let queryItems = components.queryItems?.reduce(into: [String: String]()) { $0[$1.name.lowercased()] = $1.value } ?? [:]
             guard let callbackTemplate = queryItems["urlname"]?.removingPercentEncoding ?? queryItems["urlName"]?.removingPercentEncoding else { return false }

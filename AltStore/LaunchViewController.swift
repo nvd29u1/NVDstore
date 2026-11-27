@@ -96,7 +96,7 @@ final class LaunchViewController: UIViewController {
     @MainActor
     func displayError(_ msg: String) {
         debugLog("[SideStore] \(msg)")
-        let alert = UIAlertController(title: "Error launching SideStore", message: msg, preferredStyle: .alert)
+        let alert = UIAlertController(title: "Lỗi khởi chạy NVDstore", message: msg, preferredStyle: .alert)
         self.present(alert, animated: true)
     }
     
@@ -186,7 +186,7 @@ final class LaunchViewController: UIViewController {
             debugLog("Failed to update sources on launch. \(errorDesc)")
             
             let toastView = ToastView(text: NSLocalizedString("Some sources were unable to load", comment: ""), detailText: nil)
-            toastView.addTarget(self.destinationViewController, action: #selector(TabBarController.presentSources), for: .touchUpInside)
+            // NVD 1.1: toast chi bao loi, khong mo Sources (da go khoi UI).
             toastView.show(in: self.destinationViewController!.selectedViewController ?? self.destinationViewController!)
         }
         updateKnownSources()
