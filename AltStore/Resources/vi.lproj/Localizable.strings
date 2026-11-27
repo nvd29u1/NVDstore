@@ -433,7 +433,7 @@
 "Text Message (SMS)" = "Tin nhắn SMS";
 "Text Message (SMS) (Recommended)" = "Tin nhắn SMS (Khuyên dùng)";
 "The %@ '%@' for %@ is missing a usage description." = "%@ '%@' của %@ thiếu mô tả mục đích sử dụng.";
-"The AltStore app group could not be found." = "Không tìm thấy app group của AltStore.";
+"The AltStore app group could not be found." = "Không tìm thấy app group của NVDstore.";
 "The app group '%@' does not match the app's bundle ID casing. Would you like to correct it to '%@'?" = "App group '%@' không khớp chữ hoa/thường của bundle ID ứng dụng. Bạn có muốn sửa thành '%@'?";
 "The app group “%@” could not be found." = "Không tìm thấy app group “%@”.";
 "The database on disk was created with a newer version of SideStore. Downgrading the database schema is not supported. Please update SideStore or reset your database." = "Cơ sở dữ liệu trên máy được tạo bởi phiên bản NVDstore mới hơn. Không hỗ trợ hạ cấp lược đồ cơ sở dữ liệu. Vui lòng cập nhật NVDstore hoặc đặt lại cơ sở dữ liệu.";

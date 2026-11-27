@@ -91,6 +91,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" = "1.0"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")" = "1"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "com.NVD.store"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist")" = "NVDstore"
 
       - name: Fake-sign nested SideBackup (giữ App Group)
         run: |
@@ -146,6 +147,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" verify/Payload/SideStore.app/Info.plist
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' verify/Payload/SideStore.app/Info.plist)" = "1"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' verify/Payload/SideStore.app/Info.plist)" = "com.NVD.store"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' verify/Payload/SideStore.app/Info.plist)" = "NVDstore"
           codesign -dvvv verify/Payload/SideStore.app 2>&1 | tail -5
           codesign -d --entitlements :- verify/Payload/SideStore.app 2>/dev/null | grep -A2 application-groups
           test -z "$(unzip -l NVDstore-1.0-VN-pig-adhoc.ipa | grep '\.part' || true)"
