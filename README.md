@@ -6,10 +6,10 @@
 
 ## Bản 1.1 / Version 1.1
 
-- Chỉ còn 3 tab: **Quản lý** (công tắc Tự bật LocalDevVPN, Tự động gia hạn hằng ngày, Cho phép gia hạn qua 4G + trạng thái lần gia hạn gần nhất/tới), **App đã cài** (danh sách app, hạn chứng chỉ, gia hạn tay), **Cài đặt và Đăng nhập** (cài đặt + đăng nhập Apple ID ở đầu tab). Tab News, Sources và Trang chủ đã gỡ khỏi thanh tab; màn Sources vẫn mở được dạng modal khi app cần (vd bấm "thêm nguồn" ở thông báo).
+- Chỉ còn 3 tab: **Quản lý** (công tắc Tự bật LocalDevVPN, Tự động gia hạn hằng ngày, Cho phép gia hạn qua 4G + trạng thái lần gia hạn gần nhất/tới), **App đã cài** (danh sách app, hạn chứng chỉ, gia hạn tay), **Cài đặt và Đăng nhập** (cài đặt + đăng nhập Apple ID ở đầu tab). Tab News, Sources và Trang chủ đã gỡ khỏi thanh tab; mọi điểm vào màn Sources (nút, thông báo, deep link `sidestore://source`) cũng đã gỡ — chỉ còn logic quản lý nguồn ở tầng dữ liệu.
 - Giao diện tiếng Việt hoàn toàn: mọi chuỗi tĩnh trong code, SwiftUI và storyboard/XIB đã dịch (kể cả màn hình ít dùng); chỉ còn vài chuỗi mẫu chứa giá trị động lúc chạy (tên tệp, email, mã lỗi) không dịch được bằng bảng dịch.
 
-- Only 3 tabs: **Manage** (Auto-enable LocalDevVPN, Daily Refresh, Allow refresh over cellular data + last/next refresh status), **Installed Apps** (installed apps, certificate expiry, manual refresh), **Settings & Sign-in** (settings + Apple ID sign-in at the top of the tab). The News, Sources and Home tabs were removed from the tab bar; the Sources screen still opens as a modal when needed (e.g. tapping "add source" in a toast).
+- Only 3 tabs: **Manage** (Auto-enable LocalDevVPN, Daily Refresh, Allow refresh over cellular data + last/next refresh status), **Installed Apps** (installed apps, certificate expiry, manual refresh), **Settings & Sign-in** (settings + Apple ID sign-in at the top of the tab). The News, Sources and Home tabs were removed from the tab bar; every entry point into the Sources screen (buttons, toasts, the `sidestore://source` deep link) was removed too — only the source-management logic in the data layer remains.
 - Fully Vietnamese interface: every static string in code, SwiftUI and storyboards/XIBs is translated (including rarely used screens); only a few templates containing runtime values (file names, emails, error details) cannot be translated through the string table.
 
 [![Platform: iOS 15.0+](https://img.shields.io/badge/Platform-iOS%2015.0%2B-lightgrey.svg)](https://github.com/nvd29u1/NVDstore)
