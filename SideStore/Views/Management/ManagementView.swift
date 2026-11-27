@@ -62,15 +62,19 @@ struct ManagementView: View
                     }
                     if isVPNInstalled
                     {
-                        Button(NSLocalizedString("Enable LocalDevVPN", comment: "")) {
+                        SwiftUI.Button(action: {
                             UIApplication.shared.open(vpnConnectURL)
                             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { checkVPNStatus() }
+                        }) {
+                            Text(NSLocalizedString("Enable LocalDevVPN", comment: ""))
                         }
                     }
                     else
                     {
-                        Button(NSLocalizedString("Get LocalDevVPN on App Store", comment: "")) {
+                        SwiftUI.Button(action: {
                             UIApplication.shared.open(appStoreURL)
+                        }) {
+                            Text(NSLocalizedString("Get LocalDevVPN on App Store", comment: ""))
                         }
                     }
                 } header: {
