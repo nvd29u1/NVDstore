@@ -1,0 +1,7 @@
+/* NVD SideStore — Info.plist tieng Viet */
+
+"NSLocalNetworkUsageDescription" = "NVD SideStore có thể dùng mạng nội bộ để tìm dịch vụ Bonjour (mDNS) trên mạng của bạn. Tính năng này không bắt buộc.";
+"NSLocationWhenInUseUsageDescription" = "NVD SideStore dùng cập nhật vị trí để duy trì hoạt động nền.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "NVD SideStore dùng cập nhật vị trí để duy trì hoạt động nền.";
+"NSBluetoothAlwaysUsageDescription" = "NVD SideStore dùng Bluetooth để tìm thiết bị.";
+"CFBundleDisplayName" = "NVD SideStore";
