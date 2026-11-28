@@ -45,10 +45,9 @@ public class InstalledExtension: BaseEntity, InstalledAppProtocol
         #if targetEnvironment(simulator)
         self.expirationDate = self.refreshedDate.addingTimeInterval(60 * 60 * 24 * 7)
         #else
-        guard let expirationDate = resignedAppExtensionBundle.provisioningProfile?.expirationDate else {
-            throw ALTError.invalidApp(reason: "The app extension is missing a valid provisioning profile.")
-        }
-        self.expirationDate = expirationDate
+        // NVD (1.1 build 3): same as InstalledApp — a TrollStore install
+        // has no provisioning profile; the extension never expires.
+        self.expirationDate = resignedAppExtensionBundle.provisioningProfile?.expirationDate ?? .distantFuture
         #endif
         
         self.update(resignedAppExtensionBundle: resignedAppExtensionBundle)

@@ -120,7 +120,14 @@ public class DatabaseManager: @unchecked Sendable
             CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), .willMigrateDatabase, nil, nil, true)
         }
 
-        try await self.persistentContainer.loadPersistentStores()
+        // NVD (1.1 build 3): only load the store when none is loaded yet.
+        // performStart() runs again on every start() retry (e.g. the
+        // "Thử lại" button after prepareDatabase() failed), and calling
+        // loadPersistentStores() twice on the same container throws
+        // "Can't add the same store twice" (NSCocoaErrorDomain 134081).
+        if self.persistentContainer.persistentStores.isEmpty {
+            try await self.persistentContainer.loadPersistentStores()
+        }
         try await self.prepareDatabase()
     }
 
@@ -208,8 +215,19 @@ public class DatabaseManager: @unchecked Sendable
             guard let localAppBundle = ALTApplication(fileURL: Bundle.Info.activeBundleURL) else { return }
             
             #if !targetEnvironment(simulator)
-            guard localAppBundle.provisioningProfile != nil else {
-                throw ALTError(.invalidApp)
+            // NVD (1.1 build 3): a TrollStore install carries no embedded
+            // provisioning profile, so a missing profile must not be fatal
+            // here. There is no reliable sandbox-safe way to detect
+            // TrollStore (canOpenURL / LSApplicationProxy gives false
+            // negatives; filesystem checks need a sandbox escape), so
+            // treat "no profile" as a permasigned install: continue, and
+            // the code below already handles a nil profile (dates stay
+            // unset, expiration falls back to .distantFuture).
+            // Limitation: a genuinely broken install is no longer caught
+            // at this point; it will fail later at refresh with a
+            // specific error instead.
+            if localAppBundle.provisioningProfile == nil {
+                debugLog("[DatabaseManager] No embedded provisioning profile (TrollStore-style install?). Continuing without expiry dates.")
             }
             #endif
             

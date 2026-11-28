@@ -268,10 +268,12 @@ public class InstalledApp: BaseEntity, InstalledAppProtocol
         #if targetEnvironment(simulator)
         self.expirationDate = self.refreshedDate.addingTimeInterval(60 * 60 * 24 * 7)
         #else
-        guard let expirationDate = resignedAppBundle.provisioningProfile?.expirationDate else {
-            throw ALTError.invalidApp(reason: "The app is missing a valid provisioning profile.")
-        }
-        self.expirationDate = expirationDate
+        // NVD (1.1 build 3): a TrollStore install has no provisioning
+        // profile, so there is no expiration date to read. Use
+        // .distantFuture: a permasigned install never expires and must
+        // never be due for refresh (a 7-day placeholder would wrongly
+        // trigger a self-refresh over the TrollStore install).
+        self.expirationDate = resignedAppBundle.provisioningProfile?.expirationDate ?? .distantFuture
         #endif
         
         // In practice this update() is redundant because we always call update() again after init from callers,
