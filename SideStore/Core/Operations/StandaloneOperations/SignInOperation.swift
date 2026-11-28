@@ -78,7 +78,25 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
             if Self.isProvisioning401(underlyingError) {
                 return "Apple từ chối cấp chứng chỉ máy (lỗi 401). Lỗi này xảy ra trước khi mật khẩu được gửi đi nên mật khẩu không phải nguyên nhân. Hãy thử tắt mục On-Device Anisette trong Cài đặt để dùng máy chủ remote, hoặc đặt lại adi.pb rồi thử lại sau."
             }
+            // NVD 1.1 build 5: máy chủ Anisette trả trang lỗi HTML (vd HTTP
+            // 503) thì `AnisetteError.badServerResponse` nhúng nguyên trang
+            // đó vào `localizedDescription` — rút gọn thành một câu ngắn,
+            // không hiện HTML thô lên toast.
+            if Self.isServerUnavailable(underlyingError) {
+                return "Máy chủ Anisette tạm thời không khả dụng, thử lại sau."
+            }
             return "Không lấy được dữ liệu Anisette (\(underlyingError.localizedDescription)). Lỗi này xảy ra trước khi mật khẩu được gửi đi nên mật khẩu không phải nguyên nhân."
+        }
+
+        /// Nhận diện lỗi máy chủ ở bước cấp chứng chỉ máy: HTTP 5xx hoặc
+        /// payload là trang lỗi HTML (vd `AnisetteError.badServerResponse`
+        /// với statusCode 503 và payload HTML).
+        static func isServerUnavailable(_ error: Error) -> Bool {
+            if let anisetteError = error as? SideSign.AnisetteError,
+               case .badServerResponse(let statusCode, let payload) = anisetteError {
+                return statusCode >= 500 || AppleServerUnavailableError.payloadLooksLikeServerErrorPage(payload)
+            }
+            return AppleServerUnavailableError.payloadLooksLikeServerErrorPage(error.localizedDescription)
         }
 
         /// Nhận diện lỗi 401 ở bước cấp chứng chỉ máy (finish provisioning).
@@ -95,6 +113,64 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
             let description = error.localizedDescription
             guard description.contains("401") else { return false }
             return description.contains("PTM") || description.contains("TK") || description.localizedLowercase.contains("provisioning")
+        }
+    }
+
+    // MARK: - NVD 1.1 build 5: máy chủ Apple trả trang lỗi (vd HTTP 503)
+    //
+    // `sendAuthenticationRequest` (SideSign, GsService2) không kiểm tra
+    // HTTP status: trang HTML 503 làm `parsePlistOrJSON` thất bại rồi ném
+    // `ServerError.invalidResponseFormat` nhúng nguyên trang HTML vào
+    // `localizedDescription`, toast hiện cả trang lỗi. Bọc lại thành lỗi
+    // này để chỉ hiện một câu tiếng Việt ngắn, không kèm payload.
+
+    /// Lỗi máy chủ Apple trả dữ liệu không dùng được ở bước đăng nhập.
+    struct AppleServerUnavailableError: LocalizedError {
+        let underlyingError: Error
+
+        var errorDescription: String? {
+            if Self.isServerUnavailable(underlyingError) {
+                return "Máy chủ Apple tạm thời không khả dụng, thử lại sau."
+            }
+            return "Máy chủ Apple trả về dữ liệu không hợp lệ, thử lại sau."
+        }
+
+        /// Bọc mọi `SideSign.ServerError` ở bước đăng nhập (chỉ ném khi máy
+        /// chủ trả dữ liệu không phân tích được, không liên quan tới mật khẩu
+        /// — sai mật khẩu đi đường mã lỗi trong response đã parse).
+        /// Trả nil với lỗi khác để vòng lặp hỏi lại mật khẩu như cũ.
+        static func from(_ error: Error) -> AppleServerUnavailableError? {
+            guard error is SideSign.ServerError else { return nil }
+            return AppleServerUnavailableError(underlyingError: error)
+        }
+
+        /// Chỉ coi là lỗi máy chủ tạm thời khi payload có dấu hiệu trang
+        /// lỗi HTML hoặc lỗi 5xx. Hai chỗ khác cũng ném
+        /// `.invalidResponseFormat` (SPD đã giải mã, token đã giải mã) không
+        /// phải HTML HTTP nên không được map bừa thành lỗi 503 — các trường
+        /// hợp đó rơi vào câu ngắn chung ở `errorDescription`.
+        static func isServerUnavailable(_ error: Error) -> Bool {
+            guard let serverError = error as? SideSign.ServerError else { return false }
+            let payload: String
+            switch serverError {
+            case .invalidResponseFormat(let rawPayload):
+                payload = rawPayload
+            case .badServerResponse(_, let jsonPayload):
+                payload = jsonPayload
+            case .missingKey(_, let jsonPayload):
+                payload = jsonPayload
+            case .underlyingError:
+                return false
+            }
+            return payloadLooksLikeServerErrorPage(payload)
+        }
+
+        static func payloadLooksLikeServerErrorPage(_ payload: String) -> Bool {
+            let lowered = payload.lowercased()
+            if lowered.contains("<html") || lowered.contains("<!doctype") { return true }
+            if lowered.contains("503") || lowered.contains("service temporarily unavailable") { return true }
+            if lowered.contains("500") || lowered.contains("502") || lowered.contains("504") { return true }
+            return false
         }
     }
 
@@ -219,6 +295,13 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
                     // mật khẩu vô hạn. (Lỗi mật khẩu/tài khoản thật vẫn đi
                     // nhánh dưới và hỏi lại như cũ.)
                     throw error
+                }
+                if let serverUnavailableError = AppleServerUnavailableError.from(error) {
+                    // NVD 1.1 build 5: máy chủ Apple trả trang lỗi (vd HTTP
+                    // 503) thì hỏi lại mật khẩu cũng vô ích — thoát vòng lặp
+                    // và báo một câu tiếng Việt ngắn, không hiện HTML thô.
+                    // Không tự thử lại, để người dùng bấm Đăng nhập lại tay.
+                    throw serverUnavailableError
                 }
                 await handler.handleSignInResult(.failure(error))
             }
