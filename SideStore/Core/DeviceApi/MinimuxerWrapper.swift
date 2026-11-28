@@ -256,25 +256,31 @@ public func ensureMinimuxerReady() async throws {
             reason: "WireGuard VPN is not supported with Cellular Refresh because iOS pauses the WireGuard tunnel when cellular data is toggled off."
         )
     }
-    if !CellularRefreshManager.shared.isEnabled {
-        do {
+    // NVD 1.1 build 9: the readiness check + LocalDevVPN /32 fallback below
+    // used to run only when cellular refresh was OFF (build 8 guard). The test
+    // device has cellular refresh ON, so ensureMinimuxerReady() returned
+    // immediately on the real "Can thao tac" path (DeviceRegistrationFlow ->
+    // safeFetchUDID -> ensureMinimuxerReady -> fetchUDID) and the 10.7.0.1
+    // fallback never fired. isMinimuxerReady() already adapts its network
+    // check to the cellular flag (withNetworkCheck: !isEnabled), so running
+    // the check in both cases is safe; the EMProxy+cellular throw above stays.
+    do {
+        try await withRemotePairingRetry {
+            if case .failure(let error) = await isMinimuxerReady() {
+                throw error.asOperationError
+            }
+        }
+    } catch {
+        // NVD 1.1 build 8/9: LocalDevVPN /32 fallback — discovery found no
+        // reachable tunnel peer; try the default peer 10.7.0.1 once.
+        if isDeviceUnreachableError(error), await applyLocalDevVPNPeerFallbackIfNeeded() {
             try await withRemotePairingRetry {
                 if case .failure(let error) = await isMinimuxerReady() {
                     throw error.asOperationError
                 }
             }
-        } catch {
-            // NVD 1.1 build 8: LocalDevVPN /32 fallback — discovery found no
-            // reachable tunnel peer; try the default peer 10.7.0.1 once.
-            if isDeviceUnreachableError(error), await applyLocalDevVPNPeerFallbackIfNeeded() {
-                try await withRemotePairingRetry {
-                    if case .failure(let error) = await isMinimuxerReady() {
-                        throw error.asOperationError
-                    }
-                }
-            } else {
-                throw error
-            }
+        } else {
+            throw error
         }
     }
 }

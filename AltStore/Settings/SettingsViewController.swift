@@ -61,21 +61,20 @@ extension SettingsViewController
     }
     private enum AdvancedSettingsRow: Int, CaseIterable
     {
-        case sendFeedback           // row 0 - Send Feedback
-        case refreshAttempts        // row 1 - View Refresh Attempts
-        case refreshSideJITServer   // row 2 - SideJITServer
-        case pairingFileManagement  // row 3 - Pairing File Management
-        case anisetteServers        // row 4 - Anisette Servers
-        case connectionConfig       // row 5 - Connection Configuration
-        case networkDiscovery       // row 6 - Network Discovery
-        case developerServices      // row 7 - Developer Portal Services
-        case profileManagement      // row 8 - Profile Management
-        case certificateManagement  // row 9 - Certificate Management
-        case backupAndRestore       // row 10 - Backup & Restore
-        case userCustomizations     // row 11 - User Customizations
+        case refreshAttempts        // row 0 - View Refresh Attempts
+        case refreshSideJITServer   // row 1 - SideJITServer
+        case pairingFileManagement  // row 2 - Pairing File Management
+        case anisetteServers        // row 3 - Anisette Servers
+        case connectionConfig       // row 4 - Connection Configuration
+        case networkDiscovery       // row 5 - Network Discovery
+        case developerServices      // row 6 - Developer Portal Services
+        case profileManagement      // row 7 - Profile Management
+        case certificateManagement  // row 8 - Certificate Management
+        case backupAndRestore       // row 9 - Backup & Restore
+        case userCustomizations     // row 10 - User Customizations
 
         static var allCases: [AdvancedSettingsRow] {
-            var rows: [AdvancedSettingsRow] = [.sendFeedback, .refreshAttempts, .refreshSideJITServer, .pairingFileManagement]
+            var rows: [AdvancedSettingsRow] = [.refreshAttempts, .refreshSideJITServer, .pairingFileManagement]
             if !UserDefaults.standard.useOnDeviceAnisette {
                 rows.append(.anisetteServers)
             }
@@ -984,54 +983,6 @@ extension SettingsViewController
             let row = AdvancedSettingsRow.allCases[indexPath.row]
             switch row
             {
-            case .sendFeedback:
-                let alertController = UIAlertController(title: "Gửi phản hồi", message: "Chọn cách gửi phản hồi:", preferredStyle: .actionSheet)
-                
-                // Option 1: GitHub
-                alertController.addAction(UIAlertAction(title: "GitHub", style: .default) { _ in
-                    self.openWebURL(AppConstants.URLs.sideStoreIssues, preferredTintColor: .altPrimary)
-                })
-                
-                // Option 2: Discord
-                alertController.addAction(UIAlertAction(title: "Discord", style: .default) { _ in
-                    self.openWebURL(AppConstants.URLs.sideStoreDiscord, preferredTintColor: .altPrimary)
-                })
-                
-                #if !os(tvOS)
-                // Option 3: Mail
-                alertController.addAction(UIAlertAction(title: "Gửi email", style: .default) { _ in
-                    if MFMailComposeViewController.canSendMail() {
-                        let mailViewController = MFMailComposeViewController()
-                        mailViewController.mailComposeDelegate = self
-                        mailViewController.setToRecipients(["support@sidestore.io"])
-
-                        // TODO: MARKETING_VERSION is going to be set anyways so this needs to be fixed for beta
-                        if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
-                            mailViewController.setSubject("NVDstore Beta \(version) Feedback")
-                        } else {
-                            mailViewController.setSubject("NVDstore Beta Feedback")
-                        }
-
-                       self.present(mailViewController, animated: true, completion: nil)
-                    } else {
-                      let toastView = ToastView(text: NSLocalizedString("Cannot Send Mail", comment: ""), detailText: nil)
-                      toastView.show(in: self)
-                    }
-                })
-                #endif
-                
-                // Cancel action
-                alertController.addAction(UIAlertAction(title: "Hủy", style: .cancel, handler: nil))
-                
-                // For iPad: Set the source view if presenting on iPad to avoid crashes
-                if let popoverController = alertController.popoverPresentationController {
-                    popoverController.sourceView = self.view
-                    popoverController.sourceRect = self.view.bounds
-                }
-                
-                // Present the action sheet
-                self.present(alertController, animated: true, completion: nil)
-                
             case .refreshSideJITServer:
                 let jitConfigView = SideJITServerConfigView()
                 let vc = UIHostingController(rootView: jitConfigView)
