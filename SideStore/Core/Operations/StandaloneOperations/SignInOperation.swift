@@ -255,7 +255,7 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
                 }
 
                 // P2 — Fallback sang máy chủ Anisette remote mặc định
-                // (ani.sidestore.io) đúng 1 lần cho lần thử này. Không đổi
+                // (mac-ani.jkcoxson.com) đúng 1 lần cho lần thử này. Không đổi
                 // UserDefaults.useOnDeviceAnisette, không đổi server mặc
                 // định. Cũng theo issue #1750, remote cũng có thể 401 y hệt
                 // nếu gốc là Apple chặn — khi đó lỗi được báo rõ (P5).

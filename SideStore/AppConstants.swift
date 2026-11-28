@@ -68,8 +68,10 @@ public enum AppConstants {
         public static let defaultODAMetadataURL       = URL(string: "https://zzz.haus/oda.json")!
         public static var defaultODAMetadataURLString: String { defaultODAMetadataURL.absoluteString }
 
-        // Proxied from upstream SideSign
-        public static let defaultClientInfo           = Constants.Anisette.defaultClientInfo
+        // NVD 1.1 build 7: literal thay vi Constants.Anisette.defaultClientInfo —
+        // Apple tra 503 voi header X-Mme-Client-Info chua "macOS;" tu 20/11/2026,
+        // phai la "Mac OS X;" (SideStore #1745). Chi doi chuoi nay, giu nguyen UA.
+        public static let defaultClientInfo           = "<MacBookPro18,3> <Mac OS X;26.6;25F84> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
         public static let defaultUserAgent            = Constants.Anisette.defaultUserAgent
 
         public enum URLs {
@@ -96,7 +98,11 @@ public enum AppConstants {
 
         public enum Servers {
             public static let defaultSource        = "https://servers.sidestore.io/servers.json"
-            public static let defaultServerURL     = "https://ani.sidestore.io"
+            // NVD 1.1 build 7: server mac dinh la Mac-based (jkcoxson, server cong cong
+            // cua ben thu ba) thay cho ani.sidestore.io (Android-ADI, Apple tu choi
+            // o finishMachineProvisioning -29003 -> 401/-22410 o PTM/TK).
+            // ani.sidestore.io van nam trong danh sach servers.json de chon tay.
+            public static let defaultServerURL     = "https://mac-ani.jkcoxson.com"
             public static let connectivityCheckURL = URL(string: "https://www.apple.com/library/test/success.html")!
         }
 

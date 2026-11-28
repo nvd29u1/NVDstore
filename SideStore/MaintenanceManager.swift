@@ -14,7 +14,7 @@ public final class MaintenanceManager {
     public static let shared = MaintenanceManager()
 
     // Increment this counter whenever you want to trigger another maintenance pass in future updates
-    public static let currentMaintenanceCounter = 7
+    public static let currentMaintenanceCounter = 8
 
     public static let maintenanceCounterFileName = ".maintenance_counter"
 
@@ -75,6 +75,13 @@ public final class MaintenanceManager {
                 SideSignConfigManager.shared.resetToDefaults()
             case 7:
                 await migratePairingFiles()
+            case 8:
+                // NVD 1.1 build 7: day default moi xuong may da cai (y het pass 6
+                // cua upstream 18/09) — Client Info "Mac OS X;" (diet 503) + server
+                // mac dinh mac-ani.jkcoxson.com. Chi reset 2 config Anisette/
+                // SideSign, khong xoa tai khoan, chung chi hay app da cai.
+                AnisetteConfigManager.shared.resetToDefaults()
+                SideSignConfigManager.shared.resetToDefaults()
             default:
                 break
             }
