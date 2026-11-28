@@ -107,30 +107,10 @@ extension StoreApp {
         releaseTrackFor(track: ReleaseTrackType.stable.description)
     }
     
-    private var betaReleases: [AppVersion]? {
-        // If beta track is selected, use it instead
-        if UserDefaults.standard.isBetaUpdatesEnabled,
-           let betaTrack = UserDefaults.standard.betaUdpatesTrack {
-            
-            // Filter and flatten beta and stable releases
-            let betaReleases = releaseTrackFor(track: betaTrack)?.releases?.compactMap { $0 }
-
-            // Ensure both beta and stable releases are found and supported
-            if let latestBeta = betaReleases?.first(where: { $0.isSupported }),
-               let latestStable = stableTrack?.releases?.first(where: { $0.isSupported }),
-               let stableSemVer = SemanticVersion(latestStable.version),
-               let betaSemVer = SemanticVersion(latestBeta.version),
-               betaSemVer >= stableSemVer
-            {
-                return betaReleases
-            }
-        }
-        return nil
-    }
-    
     private func getReleases(default releases: ReleaseTrack?) -> [AppVersion]?
     {
-        return betaReleases ?? releases?.releases?.compactMap { $0 }
+        // NVD 1.1 build 8: beta channel removed — update check is stable-only.
+        return releases?.releases?.compactMap { $0 }
     }
 }
 

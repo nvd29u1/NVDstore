@@ -14,7 +14,7 @@ public final class MaintenanceManager {
     public static let shared = MaintenanceManager()
 
     // Increment this counter whenever you want to trigger another maintenance pass in future updates
-    public static let currentMaintenanceCounter = 8
+    public static let currentMaintenanceCounter = 9
 
     public static let maintenanceCounterFileName = ".maintenance_counter"
 
@@ -82,6 +82,13 @@ public final class MaintenanceManager {
                 // SideSign, khong xoa tai khoan, chung chi hay app da cai.
                 AnisetteConfigManager.shared.resetToDefaults()
                 SideSignConfigManager.shared.resetToDefaults()
+            case 9:
+                // NVD 1.1 build 8: muc THU NGHIEM BETA da xoa khoi Cai dat —
+                // reset kenh cap nhat ve stable de may dang o nightly khong bi
+                // ket o do ma khong con UI de doi lai. Chi doi 2 gia tri luu
+                // cua kenh beta, khong xoa tai khoan, chung chi hay app da cai.
+                UserDefaults.standard.isBetaUpdatesEnabled = false
+                UserDefaults.standard.betaUdpatesTrack = ReleaseTrackType.stable.description
             default:
                 break
             }

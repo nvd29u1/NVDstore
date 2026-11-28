@@ -128,6 +128,52 @@ private func isRetriableRemotePairingError(_ error: Error) -> Bool {
     return true
 }
 
+// NVD 1.1 build 8: LocalDevVPN default peer fallback (upstream SideStore #1466).
+// LocalDevVPN changed its address model in 08/2026 to /32 (tunnel 10.7.1.1/32,
+// peer 10.7.0.1/32), which breaks minimuxer auto-discovery of the tunnel peer
+// on iOS 16: no peer is ever derived, the device endpoint stays nil and
+// fetchUDID fails with noDevice/DeviceEndpointNotInitialized. LocalDevVPN is a
+// loopback reflector and lockdownd listens at its documented default peer
+// 10.7.0.1:62078, so that IP is the fallback candidate.
+// Fallback-only: applied only when the connection mode is the local VPN,
+// auto-discovery found no reachable peer, and the user has NOT set a peer
+// override of their own in Connection Config. A user override always wins,
+// stays user-editable, and clearing it re-enables this fallback. The override
+// persists (UserDefaults "TunnelOverridePeerIp") so the next endpoint refresh
+// — e.g. when the VPN comes up — picks it up too. Needs proper testing.
+func applyLocalDevVPNPeerFallbackIfNeeded() async -> Bool {
+    guard ConnectionConfig.shared.useLocalVPN else { return false }
+    let currentOverride = ConnectionConfig.shared.overrideTunnelPeerIp.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard currentOverride.isEmpty else { return false }
+    guard ConnectionConfig.shared.tunnelPeerReachable == false else { return false }
+
+    debugLog("[SideStore] No reachable tunnel peer discovered (LocalDevVPN /32, see #1466); falling back to default peer 10.7.0.1")
+    ConnectionConfig.shared.overrideTunnelPeerIp = "10.7.0.1"
+    // Re-bind so minimuxer re-reads the override and refreshes the endpoint.
+    await bindConnectionConfig()
+    return true
+}
+
+func isDeviceUnreachableError(_ error: Error) -> Bool {
+    if let minErr = error as? MinimuxerError {
+        switch minErr {
+        case .noDevice, .invalidVPN, .notReachable:
+            return true
+        default:
+            return false
+        }
+    }
+    if let opErr = error as? OperationError {
+        switch opErr {
+        case .noDevice, .invalidVPN, .notReachable:
+            return true
+        default:
+            return false
+        }
+    }
+    return false
+}
+
 private func withRemotePairingRetry<T>(_ operation: () async throws -> T) async throws -> T {
     do {
         return try await operation()
@@ -211,9 +257,23 @@ public func ensureMinimuxerReady() async throws {
         )
     }
     if !CellularRefreshManager.shared.isEnabled {
-        try await withRemotePairingRetry {
-            if case .failure(let error) = await isMinimuxerReady() {
-                throw error.asOperationError
+        do {
+            try await withRemotePairingRetry {
+                if case .failure(let error) = await isMinimuxerReady() {
+                    throw error.asOperationError
+                }
+            }
+        } catch {
+            // NVD 1.1 build 8: LocalDevVPN /32 fallback — discovery found no
+            // reachable tunnel peer; try the default peer 10.7.0.1 once.
+            if isDeviceUnreachableError(error), await applyLocalDevVPNPeerFallbackIfNeeded() {
+                try await withRemotePairingRetry {
+                    if case .failure(let error) = await isMinimuxerReady() {
+                        throw error.asOperationError
+                    }
+                }
+            } else {
+                throw error
             }
         }
     }

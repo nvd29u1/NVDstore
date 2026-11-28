@@ -55,6 +55,18 @@ public final class AppBootManager {
                 throw error
             } else {
                 debugLog("[AppBootManager] startMinimuxer(): Minimuxer fetchUDID() based connection test FAILED but PAIRING FILE IS VALID. \(error)")
+                // NVD 1.1 build 8: LocalDevVPN /32 fallback — discovery found no
+                // reachable tunnel peer; try the default peer 10.7.0.1 once.
+                if isDeviceUnreachableError(error),
+                   await applyLocalDevVPNPeerFallbackIfNeeded() {
+                    do {
+                        let retryUDID = try await fetchUDID(forceLive: true)
+                        debugLog("[AppBootManager] startMinimuxer(): fallback peer retry SUCCEEDED. UDID: \(retryUDID)")
+                        self.needsPairingPrompt = false
+                    } catch {
+                        debugLog("[AppBootManager] startMinimuxer(): fallback peer retry FAILED. \(error)")
+                    }
+                }
             }
         }
     }

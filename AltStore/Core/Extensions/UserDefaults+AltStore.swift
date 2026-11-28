@@ -12,8 +12,9 @@ import MinimuxerCommon
 
 public extension UserDefaults
 {
-    // Default track for beta updates when beta-updates are enabled
-    static let defaultBetaUpdatesTrack: String = ReleaseTrackType.nightly.description
+    // NVD 1.1 build 8: beta channel removed — the default (and only) update
+    // track is stable. The stored value is reset to stable by maintenance pass 9.
+    static let defaultBetaUpdatesTrack: String = ReleaseTrackType.stable.description
 
 
     @objc var firstLaunch: Date? {
