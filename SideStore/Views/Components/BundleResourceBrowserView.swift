@@ -302,7 +302,7 @@ struct BundleItemRow: View {
         switch item.url.pathExtension.lowercased() {
         case "png", "jpg", "jpeg", "gif", "webp", "tiff", "heic", "bmp", "ico": return .orange
         case "mp3", "wav", "aac", "m4a", "aiff", "caf": return .pink
-        case "mp4", "mov", "avi", "mkv", "m4v": return .purple
+        case "mp4", "mov", "avi", "mkv", "m4v": return Color(red: 122/255, green: 32/255, blue: 72/255) // NVD 1.1 build 6: mận #7A2048 thay cho tím
         case "pdf": return .red
         case "plist", "xml", "json": return .green
         case "ipa": return .blue

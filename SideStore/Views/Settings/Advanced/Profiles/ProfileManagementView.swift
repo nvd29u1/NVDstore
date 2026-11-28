@@ -134,7 +134,7 @@ struct ProfileManagementView: View {
                                     } label: {
                                         Label("Edit", systemImage: "pencil")
                                     }
-                                    .tint(.purple)
+                                    .tint(Color(red: 122/255, green: 32/255, blue: 72/255)) // NVD 1.1 build 6: mận #7A2048 thay cho tím
                                 }
                             }
                             .swipeActions(edge: .leading, allowsFullSwipe: false) {

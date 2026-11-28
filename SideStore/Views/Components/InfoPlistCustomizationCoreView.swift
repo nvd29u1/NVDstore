@@ -464,7 +464,7 @@ public struct InfoPlistCustomizationCoreView: View {
             ZStack {
                 Circle()
                     .fill(LinearGradient(
-                        colors: [Color.blue.opacity(0.85), Color.purple.opacity(0.85)],
+                        colors: [Color.blue.opacity(0.85), Color(red: 122/255, green: 32/255, blue: 72/255).opacity(0.85)], // NVD 1.1 build 6: mận #7A2048 thay cho tím
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ))

@@ -70,7 +70,7 @@ public enum StoreCategory: String, CaseIterable
         {
         case .developer: UIColor.systemOrange
         case .entertainment: UIColor.systemRed
-        case .games: UIColor.systemPurple
+        case .games: UIColor(red: 122/255, green: 32/255, blue: 72/255, alpha: 1) // NVD 1.1 build 6: mận #7A2048 thay cho tím hệ thống
         case .lifestyle: UIColor.systemGreen
         case .photoAndVideo: UIColor.systemPink
         case .social: UIColor.systemYellow

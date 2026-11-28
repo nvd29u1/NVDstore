@@ -126,7 +126,7 @@ struct DeveloperServicesView: View {
                         HStack(spacing: 14) {
                             Image(systemName: "iphone.and.arrow.forward")
                                 .font(.system(size: 20))
-                                .foregroundColor(.purple)
+                                .foregroundColor(Color(red: 122/255, green: 32/255, blue: 72/255)) // NVD 1.1 build 6: mận #7A2048 thay cho tím
                                 .frame(width: 28)
 
                             VStack(alignment: .leading, spacing: 2) {

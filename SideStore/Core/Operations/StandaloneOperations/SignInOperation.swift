@@ -85,6 +85,14 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
             if Self.isServerUnavailable(underlyingError) {
                 return "Máy chủ Anisette tạm thời không khả dụng, thử lại sau."
             }
+            // NVD 1.1 build 6: lỗi ADI local (vd -45063 "Pending ADI
+            // session") — phiên cấp chứng chỉ máy kẹt ở daemon hệ
+            // thống, tắt app không xoá được, chỉ khởi động lại máy
+            // mới hết. Báo gọn bằng tiếng Việt, không hiện chuỗi
+            // lỗi thô của AnisetteKit.
+            if Self.isLocalADIError(underlyingError) {
+                return "Không lấy được dữ liệu Anisette trên máy (phiên ADI -45063 đang kẹt, chỉ hết sau khi khởi động lại máy). Hãy khởi động lại máy rồi đăng nhập lại."
+            }
             return "Không lấy được dữ liệu Anisette (\(underlyingError.localizedDescription)). Lỗi này xảy ra trước khi mật khẩu được gửi đi nên mật khẩu không phải nguyên nhân."
         }
 
@@ -113,6 +121,26 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
             let description = error.localizedDescription
             guard description.contains("401") else { return false }
             return description.contains("PTM") || description.contains("TK") || description.localizedLowercase.contains("provisioning")
+        }
+
+        /// Nhận diện lỗi ADI local ở bước cấp chứng chỉ máy trên
+        /// thiết bị (vd mã -45063 "Pending ADI session").
+        /// Lỗi này phát ra từ AnisetteKit (dependency SPM remote,
+        /// không có trong source local) và được SideSign ném lại
+        /// nguyên dạng, không bọc thành `SideSign.AnisetteError` —
+        /// nên chỉ nhận diện được qua nội dung
+        /// `localizedDescription`, vd:
+        /// "ADI native error (-45063): ADIProvisioningStart failed
+        /// (Pending ADI session (-45063)): -45063".
+        /// Chỉ khớp đúng dấu hiệu của lỗi ADI local (mã -45063 /
+        /// "ADI native error" / "Pending ADI session"), không khớp
+        /// lỗi mạng/HTTP (401/503) để không bắt nhầm.
+        static func isLocalADIError(_ error: Error) -> Bool {
+            let description = error.localizedDescription
+            if description.contains("-45063") { return true }
+            if description.contains("ADI native error") { return true }
+            if description.contains("Pending ADI session") { return true }
+            return false
         }
     }
 
@@ -178,6 +206,33 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
         do {
             return try await AnisetteProvider.fetch(handler: self.anisetteServerHandler)
         } catch {
+            // NVD 1.1 build 6 — Lỗi ADI local -45063 ("Pending ADI
+            // session"): phiên cấp chứng chỉ máy kẹt ở daemon hệ
+            // thống (tắt app không xoá được, chỉ khởi động lại máy
+            // mới hết), xảy ra TRƯỚC khi gọi mạng nên nhánh
+            // fallback-401 của build 4 không bao giờ chạm tới nó
+            // (nhánh đó chỉ bắt lỗi có mã 401). Thử lại on-device
+            // trong cùng phiên boot sẽ lỗi y hệt nên KHÔNG thử lại
+            // on-device nữa (cũng không xoá adi.pb — blob có thể
+            // vẫn dùng được sau khi khởi động lại máy) mà fallback
+            // ngay sang máy chủ Anisette remote đúng 1 lần cho lần
+            // đăng nhập này. Không đổi mặc định ODA, không đổi
+            // server mặc định. Nếu remote cũng thất bại thì lỗi
+            // remote được báo gọn, thoát vòng lặp (P5).
+            // Lưu ý thẳng: theo LiveContainer issue #1750, remote
+            // cũng có thể 401 y hệt nếu gốc là Apple chặn
+            // provisioning giả lập — khi đó cách sửa thật nằm ở
+            // AnisetteKit/upstream, không nằm trong fork.
+            if AnisetteProvisioningError.isLocalADIError(error),
+               UserDefaults.standard.useOnDeviceAnisette {
+                debugLog("[SignInOperation] getAnisetteData failed with local ADI error (-45063 / Pending ADI session). Skipping on-device retry (session stays stuck until reboot) and falling back to remote Anisette server once for this attempt...")
+                do {
+                    return try await AnisetteProvider.fetchRemote(handler: self.anisetteServerHandler)
+                } catch {
+                    throw AnisetteProvisioningError(underlyingError: error)
+                }
+            }
+
             guard AnisetteProvisioningError.isProvisioning401(error) else {
                 throw AnisetteProvisioningError(underlyingError: error)
             }
