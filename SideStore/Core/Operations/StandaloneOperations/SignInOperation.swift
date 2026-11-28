@@ -62,8 +62,83 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
         """)
     }
 
+    // MARK: - NVD 1.1 build 4: lỗi lấy Anisette / cấp chứng chỉ máy (401)
+    //
+    // Anisette được lấy TRƯỚC khi mật khẩu Apple ID được gửi đi, nên mọi lỗi
+    // từ getAnisetteData() đều không liên quan tới mật khẩu/tài khoản. Bọc
+    // lại thành AnisetteProvisioningError để vòng lặp đăng nhập nhận diện
+    // được và thoát thay vì hỏi lại mật khẩu vô hạn (P5), đồng thời báo lỗi
+    // rõ bằng tiếng Việt cho người dùng.
+
+    /// Lỗi lấy dữ liệu Anisette (cấp chứng chỉ máy ADI).
+    struct AnisetteProvisioningError: LocalizedError {
+        let underlyingError: Error
+
+        var errorDescription: String? {
+            if Self.isProvisioning401(underlyingError) {
+                return "Apple từ chối cấp chứng chỉ máy (lỗi 401). Lỗi này xảy ra trước khi mật khẩu được gửi đi nên mật khẩu không phải nguyên nhân. Hãy thử tắt mục On-Device Anisette trong Cài đặt để dùng máy chủ remote, hoặc đặt lại adi.pb rồi thử lại sau."
+            }
+            return "Không lấy được dữ liệu Anisette (\(underlyingError.localizedDescription)). Lỗi này xảy ra trước khi mật khẩu được gửi đi nên mật khẩu không phải nguyên nhân."
+        }
+
+        /// Nhận diện lỗi 401 ở bước cấp chứng chỉ máy (finish provisioning).
+        /// Đường remote của SideSign bọc lỗi HTTP thành
+        /// `.badServerResponse(statusCode: 401, ...)`; đường ODA thì lỗi phát
+        /// ra từ AnisetteKit (dependency SPM remote, không có trong source
+        /// local) nên chỉ nhận diện được qua nội dung, vd:
+        /// "HTTP error (401): Apple PTM/TK endpoint returned HTTP 401".
+        static func isProvisioning401(_ error: Error) -> Bool {
+            if let anisetteError = error as? SideSign.AnisetteError,
+               case .badServerResponse(let statusCode, _) = anisetteError {
+                return statusCode == 401
+            }
+            let description = error.localizedDescription
+            guard description.contains("401") else { return false }
+            return description.contains("PTM") || description.contains("TK") || description.localizedLowercase.contains("provisioning")
+        }
+    }
+
     private func getAnisetteData() async throws -> ALTAnisetteData {
-        try await AnisetteProvider.fetch(handler: self.anisetteServerHandler)
+        do {
+            return try await AnisetteProvider.fetch(handler: self.anisetteServerHandler)
+        } catch {
+            guard AnisetteProvisioningError.isProvisioning401(error) else {
+                throw AnisetteProvisioningError(underlyingError: error)
+            }
+
+            // P1 — Thử lại đúng 1 lần sau khi xoá adi.pb: blob cũ có thể
+            // hỏng/kẹt (lỗi ADI -45063 "Pending ADI session" trước đó cũng
+            // thuộc đường này). Chỉ 1 lần để tránh vòng lặp provisioning
+            // liên tục với Apple. Lưu ý thẳng: theo LiveContainer issue
+            // #1750, reset adi.pb KHÔNG sửa được lỗi 401 này nếu gốc là
+            // Apple chặn provisioning giả lập — khi đó cách sửa thật nằm ở
+            // AnisetteKit/upstream, không nằm trong fork.
+            debugLog("[SignInOperation] getAnisetteData failed with provisioning 401. Clearing adi.pb and retrying once...")
+            AnisetteConfigManager.shared.anisetteAdiBlob = nil
+            SideSign.AnisetteDataManager.shared.clearCache()
+            do {
+                return try await AnisetteProvider.fetch(handler: self.anisetteServerHandler)
+            } catch {
+                guard AnisetteProvisioningError.isProvisioning401(error) else {
+                    throw AnisetteProvisioningError(underlyingError: error)
+                }
+
+                // P2 — Fallback sang máy chủ Anisette remote mặc định
+                // (ani.sidestore.io) đúng 1 lần cho lần thử này. Không đổi
+                // UserDefaults.useOnDeviceAnisette, không đổi server mặc
+                // định. Cũng theo issue #1750, remote cũng có thể 401 y hệt
+                // nếu gốc là Apple chặn — khi đó lỗi được báo rõ (P5).
+                guard UserDefaults.standard.useOnDeviceAnisette else {
+                    throw AnisetteProvisioningError(underlyingError: error)
+                }
+                debugLog("[SignInOperation] On-device Anisette still returns provisioning 401. Falling back to remote Anisette server once for this attempt...")
+                do {
+                    return try await AnisetteProvider.fetchRemote(handler: self.anisetteServerHandler)
+                } catch {
+                    throw AnisetteProvisioningError(underlyingError: error)
+                }
+            }
+        }
     }
     
     // Main Pipeline Execution
@@ -137,6 +212,14 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
                 return (account, session)
             } catch {
                 self.debugLog("[SignInOperation] authenticationLoop: Attempt failed with error: \(error)")
+                if error is AnisetteProvisioningError {
+                    // P5: lỗi Anisette xảy ra TRƯỚC khi mật khẩu được gửi đi
+                    // nên hỏi lại mật khẩu là vô ích — thoát vòng lặp và để
+                    // lỗi tiếng Việt hiện rõ cho người dùng thay vì hỏi lại
+                    // mật khẩu vô hạn. (Lỗi mật khẩu/tài khoản thật vẫn đi
+                    // nhánh dưới và hỏi lại như cũ.)
+                    throw error
+                }
                 await handler.handleSignInResult(.failure(error))
             }
         }

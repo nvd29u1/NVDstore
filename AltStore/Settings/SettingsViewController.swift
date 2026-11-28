@@ -26,12 +26,8 @@ extension SettingsViewController
     {
         case signIn
         case account
-        case patreon
-        case display
         case appRefresh
-        case instructions
         case techyThings
-        case credits
         case betaTesting
         case advancedSettings
         case diagnostics    // diagnostics section, will be enabled on release builds only on swipe down with 3 fingers 3 times
@@ -55,14 +51,6 @@ extension SettingsViewController
             }
             return c
         }
-    }
-    
-    private enum CreditsRow: Int, CaseIterable
-    {
-        case developer
-        case operations
-        case designer
-        case softwareLicenses
     }
     
     private enum TechyThingsRow: Int, CaseIterable
@@ -148,11 +136,6 @@ final class SettingsViewController: UITableViewController
 //    @IBOutlet private var refreshSideJITServer: UILabel!
     @IBOutlet private var disableResponseCachingSwitch: UISwitch!
     
-    @IBOutlet private var mastodonButton: UIButton!
-    @IBOutlet private var threadsButton: UIButton!
-    @IBOutlet private var twitterButton: UIButton!
-    @IBOutlet private var githubButton: UIButton!
-    
     @IBOutlet private var versionLabel: UILabel!
     
     @IBOutlet private var recreateDatabaseSwitch: UISwitch!
@@ -170,7 +153,6 @@ final class SettingsViewController: UITableViewController
     {
         super.init(coder: aDecoder)
         
-        NotificationCenter.default.addObserver(self, selector: #selector(SettingsViewController.openPatreonSettings(_:)), name: AppDelegate.openPatreonSettingsDeepLinkNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(SettingsViewController.openErrorLog(_:)), name: ToastView.openErrorLogNotification, object: nil)
     }
     
@@ -269,19 +251,6 @@ final class SettingsViewController: UITableViewController
             self.navigationController?.tabBarItem.scrollEdgeAppearance = appearance
         }
         #endif
-        
-        // We can only configure the contentMode for a button's background image from Interface Builder.
-        // This works, but it means buttons don't visually highlight because there's no foreground image.
-        // As a workaround, we manually set the foreground image + contentMode here.
-        for button in [self.mastodonButton!, self.threadsButton!, self.twitterButton!, self.githubButton!]
-        {
-            // Get the assigned image from Interface Builder.
-            let image = button.configuration?.background.image
-            
-            button.configuration = nil
-            button.setImage(image, for: .normal)
-            button.imageView?.contentMode = .scaleAspectFit
-        }
         
         configureReleaseChannelButton()
     }
@@ -510,16 +479,6 @@ private extension SettingsViewController
                 settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Sign in with your Apple ID to download apps from SideStore.", comment: "")
             }
             
-        case .patreon:
-            if isHeader
-            {
-                settingsHeaderFooterView.primaryLabel.text = NSLocalizedString("SUPPORT US", comment: "")
-            }
-            else
-            {
-                settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Support the SideStore Team by following our socials or becoming a patron!", comment: "")
-            }
-
         case .account:
             settingsHeaderFooterView.primaryLabel.text = NSLocalizedString("ACCOUNT", comment: "")
             
@@ -537,20 +496,6 @@ private extension SettingsViewController
                 settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Enable Background Refresh to automatically refresh apps in the background. \n\nEnable Disable Idle Timeout to allow SideStore to keep your device awake during a refresh or install of any apps.", comment: "")
             }
             
-        case .display:
-            if isHeader
-            {
-                settingsHeaderFooterView.primaryLabel.text = NSLocalizedString("DISPLAY", comment: "")
-            }
-            else
-            {
-                settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Personalize your SideStore experience by choosing an alternate app icon.", comment: "")
-            }
-            
-            
-        case .instructions:
-            break
-            
         case .techyThings:
             if isHeader
             {
@@ -560,9 +505,6 @@ private extension SettingsViewController
             {
                 settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("Free up disk space by removing non-essential data, such as temporary files and backups for uninstalled apps.", comment: "")
             }
-            
-        case .credits:
-            settingsHeaderFooterView.primaryLabel.text = NSLocalizedString("CREDITS", comment: "")
             
         case .advancedSettings:
             settingsHeaderFooterView.primaryLabel.text = NSLocalizedString("ADVANCED SETTINGS", comment: "")
@@ -853,82 +795,10 @@ private extension SettingsViewController
         }
     }
     
-    func openTwitter(username: String)
-    {
-        let twitterAppURL = URL(string: "twitter://user?screen_name=" + username)!
-        UIApplication.shared.open(twitterAppURL, options: [:]) { (success) in
-            if success
-            {
-                if let selectedIndexPath = self.tableView.indexPathForSelectedRow
-                {
-                    self.tableView.deselectRow(at: selectedIndexPath, animated: true)
-                }
-            }
-            else
-            {
-                let safariURL = URL(string: "https://twitter.com/" + username)!
-                self.openWebURL(safariURL, preferredTintColor: .altPrimary)
-            }
-        }
-    }
-    
-    func openMastodon(username: String)
-    {
-        // Rely on universal links to open app.
-        
-        let components = username.split(separator: "@")
-        guard components.count == 2 else { return }
-        
-        let server = String(components[1])
-        let username = "@" + String(components[0])
-        
-        guard let serverURL = URL(string: "https://" + server) else { return }
-        
-        let mastodonURL = serverURL.appendingPathComponent(username)
-        UIApplication.shared.open(mastodonURL, options: [:])
-    }
-    
-    func openThreads(username: String)
-    {
-        // Rely on universal links to open app.
-        
-        let safariURL = URL(string: "https://www.threads.net/@" + username)!
-        UIApplication.shared.open(safariURL, options: [:])
-    }
-    
-    @IBAction func followAltStoreMastodon()
-    {
-        self.openMastodon(username: "@sidestoreio@fosstodon.org")
-    }
-    
-    @IBAction func followAltStoreThreads()
-    {
-        self.openThreads(username: "sidestore.io")
-    }
-    
-    @IBAction func followAltStoreTwitter()
-    {
-        self.openTwitter(username: "sidestoreio")
-    }
-    
-    @IBAction func followAltStoreGitHub()
-    {
-        UIApplication.shared.open(AppConstants.URLs.sideStoreGitHub, options: [:])
-    }
 }
 
 private extension SettingsViewController
 {
-    @objc func openPatreonSettings(_ notification: Notification)
-    {
-        guard self.presentedViewController == nil else { return }
-                
-        UIView.performWithoutAnimation {
-            self.navigationController?.popViewController(animated: false)
-            self.performSegue(withIdentifier: "showPatreon", sender: nil)
-        }
-    }
-
     @objc func openErrorLog(_: Notification) {
         guard self.presentedViewController == nil else { return }
 
@@ -1068,12 +938,10 @@ extension SettingsViewController
         case _ where isSectionHidden(section): return nil
         case .signIn where self.activeTeam != nil: return nil
         case .account where self.activeTeam == nil: return nil
-        case .signIn, .account, .patreon, .display, .appRefresh, .techyThings, .credits, .advancedSettings, .betaTesting, .diagnostics /* ,.macDirtyCow */:
+        case .signIn, .account, .appRefresh, .techyThings, .advancedSettings, .betaTesting, .diagnostics /* ,.macDirtyCow */:
             let headerView = tableView.dequeueReusableHeaderFooterView(withIdentifier: "HeaderFooterView") as! SettingsHeaderFooterView
             self.prepare(headerView, for: section, isHeader: true)
             return headerView
-            
-        case .instructions: return nil
         }
     }
     
@@ -1084,13 +952,13 @@ extension SettingsViewController
         {
         case _ where isSectionHidden(section): return nil
         case .signIn where self.activeTeam != nil: return nil
-        // case .signIn, .patreon, .display, .appRefresh, .techyThings, .macDirtyCow:
-        case .signIn, .patreon, .display, .appRefresh, .techyThings, .betaTesting:
+        // case .signIn, .appRefresh, .techyThings, .macDirtyCow:
+        case .signIn, .appRefresh, .techyThings, .betaTesting:
             let footerView = tableView.dequeueReusableHeaderFooterView(withIdentifier: "HeaderFooterView") as! SettingsHeaderFooterView
             self.prepare(footerView, for: section, isHeader: false)
             return footerView
             
-        case .account, .credits, .advancedSettings, .instructions, .diagnostics: return nil
+        case .account, .advancedSettings, .diagnostics: return nil
         }
     }
 
@@ -1102,11 +970,9 @@ extension SettingsViewController
         case _ where isSectionHidden(section): return 1.0
         case .signIn where self.activeTeam != nil: return 1.0
         case .account where self.activeTeam == nil: return 1.0
-        case .signIn, .account, .patreon, .display, .appRefresh, .techyThings, .credits, .advancedSettings, .betaTesting, .diagnostics:
+        case .signIn, .account, .appRefresh, .techyThings, .advancedSettings, .betaTesting, .diagnostics:
             let height = self.preferredHeight(for: self.prototypeHeaderFooterView, in: section, isHeader: true)
             return height
-            
-        case .instructions: return 0.0
         }
     }
     
@@ -1118,12 +984,12 @@ extension SettingsViewController
         case _ where isSectionHidden(section): return 1.0
         case .signIn where self.activeTeam != nil: return 1.0
         case .account where self.activeTeam == nil: return 1.0            
-        // case .signIn, .patreon, .display, .appRefresh, .techyThings, .macDirtyCow:
-        case .signIn, .patreon, .display, .appRefresh, .techyThings, .betaTesting:
+        // case .signIn, .appRefresh, .techyThings, .macDirtyCow:
+        case .signIn, .appRefresh, .techyThings, .betaTesting:
             let height = self.preferredHeight(for: self.prototypeHeaderFooterView, in: section, isHeader: false)
             return height
             
-        case .account, .credits, .advancedSettings, .instructions, .diagnostics: return 0.0
+        case .account, .advancedSettings, .diagnostics: return 0.0
         }
     }
 }
@@ -1199,21 +1065,6 @@ extension SettingsViewController
                 navigationController?.pushViewController(vc, animated: true)
                 
             case .clearCache: self.clearCache()
-            }
-            
-        case .credits:
-            let row = CreditsRow.allCases[indexPath.row]
-            switch row
-            {
-            case .developer: self.openTwitter(username: "sidestoreio")
-            case .operations: self.openTwitter(username: "sidestoreio")
-            case .designer: self.openTwitter(username: "lit_ritt")
-            case .softwareLicenses: break
-            }
-            
-            if let selectedIndexPath = self.tableView.indexPathForSelectedRow
-            {
-                self.tableView.deselectRow(at: selectedIndexPath, animated: true)
             }
             
         case .advancedSettings:
@@ -1375,8 +1226,8 @@ extension SettingsViewController
             }
             
             
-        // case .account, .patreon, .display, .instructions, .macDirtyCow: break
-        case .patreon, .display, .instructions, .betaTesting: break
+        // case .account, .macDirtyCow: break
+        case .betaTesting: break
         }
         
         

@@ -20,7 +20,10 @@ enum AnisetteProvider {
         }
     }
 
-    private static func fetchRemote(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
+    // NOTE (NVD 1.1 build 4, P2): fetchRemote cố ý để internal (không private)
+    // để SignInOperation fallback sang máy chủ remote đúng 1 lần khi ODA gặp
+    // lỗi 401 cấp chứng chỉ máy. Không đổi server hay mặc định nào ở đây.
+    static func fetchRemote(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
         let serverUrlStrings = await AnisetteServersManager.shared.getActiveServerURLs()
         let servers = serverUrlStrings.compactMap { URL(string: $0) }
         guard !servers.isEmpty else {
