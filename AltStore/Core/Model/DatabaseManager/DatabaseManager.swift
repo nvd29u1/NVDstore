@@ -125,7 +125,7 @@ public class DatabaseManager: @unchecked Sendable
         // "Thử lại" button after prepareDatabase() failed), and calling
         // loadPersistentStores() twice on the same container throws
         // "Can't add the same store twice" (NSCocoaErrorDomain 134081).
-        if self.persistentContainer.persistentStores.isEmpty {
+        if self.persistentContainer.persistentStoreCoordinator.persistentStores.isEmpty {
             try await self.persistentContainer.loadPersistentStores()
         }
         try await self.prepareDatabase()
