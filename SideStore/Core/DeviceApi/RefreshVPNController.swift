@@ -89,7 +89,7 @@ final class RefreshVPNController {
         defer { isBusy = false }
 
         vpnEnabledByRefresh = true
-        let opened = await MainActor.run { UIApplication.shared.open(self.vpnEnableURL) }
+        let opened = await MainActor.run { await UIApplication.shared.open(self.vpnEnableURL) }
         guard opened else {
             vpnEnabledByRefresh = false
             throw OperationError.refreshVPNFailed(reason: "Không mở được LocalDevVPN.")

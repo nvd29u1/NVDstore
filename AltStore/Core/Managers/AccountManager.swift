@@ -96,8 +96,9 @@ public extension AccountManager {
             installedApp.team = team
         }
 
-        // Can ky lai moi that su doi nguoi ky.
-        installedApp.needsResign = true
+        // Ky lai do ben goi thuc hien (vd AccountAppsViewController goi
+        // AppManager.resign ngay sau assignAccount); o day chi doi mapping,
+        // khong danh dau gi them — InstalledApp khong co co needsResign.
         return true
     }
 

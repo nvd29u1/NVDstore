@@ -650,12 +650,15 @@ private extension SignInOperation {
             throw DeveloperPortalError.noTeams
         }
         
+        // Tinh truoc vi targetID/matching deu khong phai Optional nen
+        // khong dung duoc `if let` trong dieu kien.
+        let targetID = self.context.accountID ?? account.identifier
+        let matching = teams.filter({ $0.account?.identifier == targetID })
+
         let selectedTeam: ALTTeam
         if teams.count == 1 {
             selectedTeam = teams[0]
-        } else if let targetID = self.context.accountID ?? account.identifier,
-                  let matching = teams.filter({ $0.account?.identifier == targetID }),
-                  matching.count == 1 {
+        } else if matching.count == 1 {
             // NVD 1.2 build 1: dang nhap cho mot tai khoan cu the (hoac
             // dang nhap lai) thi uu tien team cua chinh tai khoan do thay
             // vi hoi chon team; mo ho chi khi co nhieu team khop.

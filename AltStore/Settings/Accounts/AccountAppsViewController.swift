@@ -114,7 +114,7 @@ final class AccountAppsViewController: UITableViewController {
                     return
                 }
                 // Lay lai app tren viewContext roi ky lai bang tai
-                // khoan moi (assignAccount da danh needsResign).
+                // khoan moi (AppManager.resign chay ngay sau assignAccount).
                 let context = DatabaseManager.shared.viewContext
                 let predicate = NSPredicate(format: "%K == %@", #keyPath(InstalledApp.bundleIdentifier), bundleID)
                 guard let installedApp = InstalledApp.first(satisfying: predicate, in: context) else { return }
