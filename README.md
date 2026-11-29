@@ -4,6 +4,11 @@
 >
 > A personalised fork of [SideStore](https://github.com/SideStore/SideStore) (`develop` branch): rebranded as NVDstore, fully Vietnamese interface, only 3 tabs — Manage, Installed Apps, Settings — cellular refresh ON by default, and automatic daily refresh.
 
+## Bản 1.2 / Version 1.2
+
+- **Build 1 — đa tài khoản Apple ID + Anisette tự đổi máy chủ + chỉ bật VPN khi gia hạn:** mỗi app nhớ tài khoản đã ký nó (màn Tài khoản ở Cài đặt → Tài khoản, thêm/xoá/đặt mặc định/đổi tài khoản ký từng app), các tài khoản gia hạn độc lập theo nhóm — một tài khoản gặp sự cố (hết phiên, bị thu hồi chứng chỉ, đủ 3 app) không ảnh hưởng tài khoản khác; Anisette chết thì tự thử máy chủ tiếp theo rồi mới báo lỗi, lỗi đăng nhập -80046/-80045/-22411 dịch ra tiếng Việt dễ hiểu kèm cách sửa, đăng nhập thử lại tối đa 3 lần khi lỗi tạm thời phía máy chủ; công tắc "Chỉ bật VPN khi gia hạn" ở tab Quản lý (mặc định TẮT) — VPN chỉ bật lên để gia hạn rồi tắt ngay sau đó, chỉ áp dụng chế độ LocalDevVPN; maintenance pass 10 gỡ 4 máy chủ Anisette đã ngừng hoạt động; giữ nguyên các sửa chữa build 7/9 (header `Mac OS X;`, máy chủ mac-ani mặc định, fallback `10.7.0.1`, EMProxy/WireGuard).
+- **Build 1 — multi-account Apple ID + Anisette failover + VPN only during refresh:** each app remembers the account that signed it (Accounts screen in Settings → Accounts: add/remove/set default/change an app's signing account), accounts refresh independently in groups — one account failing (expired session, revoked certificate, 3-app limit) does not affect the others; a dead Anisette server is automatically replaced by the next one before an error is shown, sign-in errors -80046/-80045/-22411 are translated to plain Vietnamese with fixes, and sign-in retries up to 3 times on transient server errors; the "Only enable VPN during refresh" toggle in the Manage tab (default OFF) — the VPN turns on for the refresh and off again right after, LocalDevVPN mode only; maintenance pass 10 removes 4 retired Anisette servers; build 7/9 fixes kept (`Mac OS X;` header, mac-ani default server, `10.7.0.1` fallback, EMProxy/WireGuard).
+
 ## Bản 1.1 / Version 1.1
 
 - Chỉ còn 3 tab: **Quản lý** (công tắc Tự bật LocalDevVPN, Tự động gia hạn hằng ngày, Cho phép gia hạn qua 4G + trạng thái lần gia hạn gần nhất/tới), **App đã cài** (danh sách app, hạn chứng chỉ, gia hạn tay), **Cài đặt và Đăng nhập** (cài đặt + đăng nhập Apple ID ở đầu tab). Tab News, Sources và Trang chủ đã gỡ khỏi thanh tab; mọi điểm vào màn Sources (nút, thông báo, deep link `sidestore://source`) cũng đã gỡ — chỉ còn logic quản lý nguồn ở tầng dữ liệu.
@@ -56,14 +61,14 @@ NVDstore is based on [SideStore](https://github.com/SideStore/SideStore), itself
 
 **Tiếng Việt:**
 
-1. Tải file IPA ở mục [Releases](https://github.com/nvd29u1/NVDstore/releases) (bản `NVDstore-1.1-VN-pig-adhoc.ipa`).
+1. Tải file IPA ở mục [Releases](https://github.com/nvd29u1/NVDstore/releases) (bản `NVDstore-1.2-VN-pig-adhoc.ipa`).
 2. Cài IPA bằng SideStore/AltStore hoặc sideload bằng chứng chỉ của bạn (cần Apple ID cá nhân).
 3. Mở app lần đầu, đăng nhập Apple ID và ghép nối với máy tính theo hướng dẫn trong app (xem tài liệu gốc của SideStore).
 4. Các công tắc "Tự động gia hạn hằng ngày" và "Cho phép gia hạn qua 4G" nằm ở tab Quản lý (cả hai mặc định BẬT).
 
 **English:**
 
-1. Download the IPA from [Releases](https://github.com/nvd29u1/NVDstore/releases) (`NVDstore-1.1-VN-pig-adhoc.ipa`).
+1. Download the IPA from [Releases](https://github.com/nvd29u1/NVDstore/releases) (`NVDstore-1.2-VN-pig-adhoc.ipa`).
 2. Install the IPA with SideStore/AltStore, or sideload it with your own certificate (a personal Apple ID is required).
 3. On first launch, sign in with your Apple ID and pair with your computer following the in-app instructions (see the upstream SideStore docs).
 4. The "Daily Refresh" and "Cellular Refresh" switches live in the Manage tab (both are ON by default).
