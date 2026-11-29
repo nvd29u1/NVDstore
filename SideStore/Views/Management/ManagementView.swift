@@ -19,6 +19,7 @@ import SwiftUI
 struct ManagementView: View
 {
     @State private var useLocalVPN: Bool = UserDefaults.standard.useLocalVPN
+    @State private var vpnOnlyDuringRefresh: Bool = UserDefaults.standard.nvdVPNOnlyDuringRefresh
     @State private var isDailyRefreshEnabled: Bool = UserDefaults.standard.isDailyRefreshEnabled
     @State private var isCellularRefreshEnabled: Bool = UserDefaults.standard.isCellularRefreshEnabled
     @State private var isVPNConnected = false
@@ -77,10 +78,20 @@ struct ManagementView: View
                             Text(NSLocalizedString("Get LocalDevVPN on App Store", comment: ""))
                         }
                     }
+                    Toggle(NSLocalizedString("Only enable VPN during refresh", comment: ""), isOn: Binding(
+                        get: { vpnOnlyDuringRefresh },
+                        set: { newValue in
+                            vpnOnlyDuringRefresh = newValue
+                            UserDefaults.standard.nvdVPNOnlyDuringRefresh = newValue
+                        }
+                    ))
                 } header: {
                     Text(NSLocalizedString("LocalDevVPN", comment: ""))
                 } footer: {
-                    Text(NSLocalizedString("NVDstore connects to the device through a local loopback VPN. When this is off, the app uses a remote server instead.", comment: ""))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(NSLocalizedString("NVDstore connects to the device through a local loopback VPN. When this is off, the app uses a remote server instead.", comment: ""))
+                        Text(NSLocalizedString("When \"Only enable VPN during refresh\" is on, the VPN is switched on for the refresh and off again afterwards. It only applies when the connection mode is LocalDevVPN (not EMProxy/WireGuard, not a remote server). The background daily refresh still needs the VPN left on (or EMProxy).", comment: ""))
+                    }
                 }
 
                 Section {

@@ -503,6 +503,20 @@ public extension UserDefaults
         get { self.bool(forKey: #function) }
         set { self.set(newValue, forKey: #function) }
     }
+
+    // NVD 1.2 build 1: chi bat VPN khi gia han (mac dinh TAT). Xem
+    // RefreshVPNController — gia han nen van can VPN bat san hoac EMProxy.
+    @objc var nvdVPNOnlyDuringRefresh: Bool {
+        get { self.bool(forKey: #function) }
+        set { self.set(newValue, forKey: #function) }
+    }
+
+    // NVD 1.2 build 1: co so huu VPN — chi RefreshVPNController set/xoa:
+    // true nghia la chinh wrapper nay da bat VPN len de gia han.
+    @objc var nvdVPNEnabledByRefresh: Bool {
+        get { self.bool(forKey: #function) }
+        set { self.set(newValue, forKey: #function) }
+    }
     
     @objc(activeAppsLimit) private var _activeAppsLimit: NSNumber? {
         get { self.object(forKey: "activeAppsLimit") as? NSNumber }
@@ -562,6 +576,8 @@ public extension UserDefaults
             #keyPath(UserDefaults.disableAnisetteRotation): false,
             #keyPath(UserDefaults.useOnDeviceAnisette): true,
             #keyPath(UserDefaults.useLocalVPN): true,
+            #keyPath(UserDefaults.nvdVPNOnlyDuringRefresh): false,
+            #keyPath(UserDefaults.nvdVPNEnabledByRefresh): false,
             #keyPath(UserDefaults.acceptIPv6ConnectionConfig): false,
             #keyPath(UserDefaults.isAutoRetryRemotePairingPortEnabled): true,
             #keyPath(UserDefaults.enableEMPforWireguard): false,

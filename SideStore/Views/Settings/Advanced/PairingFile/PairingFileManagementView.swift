@@ -241,6 +241,14 @@ struct PairingFileManagementView: View {
                         Label("Import / Replace File", systemImage: "square.and.arrow.down")
                     }
 
+                    #if !os(tvOS)
+                    SwiftUI.Button {
+                        viewModel.exportPairingFile(at: fileURL)
+                    } label: {
+                        Label("Xuất file ghép nối", systemImage: "square.and.arrow.up")
+                    }
+                    #endif
+
                     SwiftUI.Button(role: .destructive) {
                         viewModel.confirmDelete(for: proto)
                     } label: {

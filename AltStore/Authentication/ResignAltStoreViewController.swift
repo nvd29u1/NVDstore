@@ -152,7 +152,10 @@ private extension ResignAltStoreViewController
                             return
                         }
                         
-                        let alertController = UIAlertController(title: NSLocalizedString("Failed to Resign SideStore", comment: ""), message: error.localizedFailureReason ?? error.localizedDescription, preferredStyle: .alert)
+                        // NVD 1.2 build 1: hien loi dang nhap/Anisette da
+                        // chuan hoa tieng Viet thay vi loi tho.
+                        let displayError = SignInFailure.normalized(error) as NSError
+                        let alertController = UIAlertController(title: NSLocalizedString("Failed to Resign SideStore", comment: ""), message: displayError.localizedFailureReason ?? displayError.localizedDescription, preferredStyle: .alert)
                         alertController.addAction(UIAlertAction(title: NSLocalizedString("Try Again", comment: ""), style: .default, handler: { (action) in
                             refresh()
                         }))

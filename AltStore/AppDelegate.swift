@@ -181,7 +181,14 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                 debugLog("Reconciling any staged drafts started...")
                 await Self.reconcileSelfReinstallationIfNeeded()
                 debugLog("Reconcile any staged drafts completed.")
-                
+
+                // NVD 1.2 build 1: migration da tai khoan (idempotent):
+                // dua thong tin dang nhap cu ve slot rieng + dien
+                // signingAccountID cho app cu. Chay sau khi DB mo xong,
+                // truoc khi dang xuat lan dau (tren may moi khong co
+                // tai khoan nao nen migration la no-op).
+                AccountManager.shared.performStartupMigrations()
+
                 await WidgetDataManager.publishCurrentInstalledAppsIfNeeded(in: DatabaseManager.shared.viewContext)
                 
                 if isFirstLaunch

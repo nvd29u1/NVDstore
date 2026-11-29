@@ -184,6 +184,14 @@ final class SettingsViewController: UITableViewController
         
         self.tableView.contentInset.bottom = 40
         
+        // NVD 1.2 build 1 (multi-account): mo danh sach tai khoan.
+        self.navigationItem.rightBarButtonItem = UIBarButtonItem(
+            image: UIImage(systemName: "person.2.circle"),
+            style: .plain,
+            target: self,
+            action: #selector(SettingsViewController.showAccounts)
+        )
+        
         self.update()
         
         #if !os(tvOS)
@@ -489,6 +497,14 @@ private extension SettingsViewController
 
 private extension SettingsViewController
 {
+    @objc func showAccounts()
+    {
+        // NVD 1.2 build 1 (multi-account): danh sach tai khoan Apple —
+        // them/xoa, xem app tung tai khoan, doi tai khoan ky app.
+        let controller = AccountsViewController(style: .insetGrouped)
+        self.navigationController?.pushViewController(controller, animated: true)
+    }
+
     func signIn()
     {
         debugLog("[SettingsVC] signIn() invoked by user action")
@@ -818,6 +834,10 @@ extension SettingsViewController
                     insetCell.style = (self.accountStatus == .completed) ? .bottom : .middle
                 }
             }
+            // NVD 1.2 build 1: cham the tai khoan mo danh sach tai khoan.
+            if indexPath.row <= 2 {
+                cell.accessoryType = .disclosureIndicator
+            }
         }
         
 
@@ -919,6 +939,10 @@ extension SettingsViewController
             if indexPath.row == 3 {
                 tableView.deselectRow(at: indexPath, animated: true)
                 self.resolvePendingAccountActions()
+            } else {
+                // NVD 1.2 build 1: cham the tai khoan mo danh sach tai khoan.
+                tableView.deselectRow(at: indexPath, animated: true)
+                self.showAccounts()
             }
         case .appRefresh:
             let row = AppRefreshRow.allCases[indexPath.row]

@@ -15,12 +15,19 @@ struct SignInResult {
     let team: ALTTeam
     let certificate: ALTCertificate?
     let session: ALTAppleAPISession
+    // NVD 1.2 build 1: tai khoan vua dang nhap co phai tai khoan mac dinh
+    // khong (de AuthManager biet co cache vao slot mac dinh hay khong).
+    let isDefaultAccount: Bool
 }
 
 final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext, SignInResult>, @unchecked Sendable {
     
     private var appleIDEmailAddress: String?
     private var requiresPostAuthFlow = false
+    // NVD 1.2 build 1: quyet dinh o startAuthentication, sau khi biet
+    // team/tai khoan tra ve (true = chua co tai khoan active nao, hoac
+    // tai khoan nay von da la active).
+    private var signedInAsDefault = false
     
     let signInHandler: SignInHandler
     let anisetteServerHandler: AnisetteServerHandler
@@ -75,6 +82,13 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
         let underlyingError: Error
 
         var errorDescription: String? {
+            // NVD 1.2 build 1: fetchRemote da doi loi "thu het may chu"
+            // thanh OperationError tieng Viet day du — hien thang, khong
+            // boc them cau mo dau chung.
+            if let operationError = underlyingError as? OperationError,
+               case .anisetteServerUnavailable = operationError {
+                return operationError.localizedDescription
+            }
             if Self.isProvisioning401(underlyingError) {
                 return "Apple từ chối cấp chứng chỉ máy (lỗi 401). Lỗi này xảy ra trước khi mật khẩu được gửi đi nên mật khẩu không phải nguyên nhân. Hãy thử tắt mục On-Device Anisette trong Cài đặt để dùng máy chủ remote, hoặc đặt lại adi.pb rồi thử lại sau."
             }
@@ -227,7 +241,7 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
                UserDefaults.standard.useOnDeviceAnisette {
                 debugLog("[SignInOperation] getAnisetteData failed with local ADI error (-45063 / Pending ADI session). Skipping on-device retry (session stays stuck until reboot) and falling back to remote Anisette server once for this attempt...")
                 do {
-                    return try await AnisetteProvider.fetchRemote(handler: self.anisetteServerHandler)
+                    return try await AnisetteProvider.fetchRemote(handler: self.anisetteServerHandler, odaAlreadyAttempted: true)
                 } catch {
                     throw AnisetteProvisioningError(underlyingError: error)
                 }
@@ -264,7 +278,7 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
                 }
                 debugLog("[SignInOperation] On-device Anisette still returns provisioning 401. Falling back to remote Anisette server once for this attempt...")
                 do {
-                    return try await AnisetteProvider.fetchRemote(handler: self.anisetteServerHandler)
+                    return try await AnisetteProvider.fetchRemote(handler: self.anisetteServerHandler, odaAlreadyAttempted: true)
                 } catch {
                     throw AnisetteProvisioningError(underlyingError: error)
                 }
@@ -312,7 +326,19 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
 
         // Resolve Team & Save State
         let team = try await self.fetchTeam(for: account, session: session)
-        try await self.saveTeamAndAccount(team, makeActive: true)
+        // NVD 1.2 build 1: chi dat lam mac dinh khi chua co tai khoan
+        // active nao, hoac tai khoan nay von da la active. Tai khoan thu
+        // 2 tro di giu nguyen tai khoan mac dinh cu (khong xoa tai khoan
+        // cu nhu ban cu — saveTeamAndAccount(makeActive:) chi lat co khi
+        // makeActive == true).
+        self.signedInAsDefault = await self.shouldMakeDefault(accountIdentifier: team.account?.identifier ?? account.identifier)
+        try await self.saveTeamAndAccount(team, makeActive: self.signedInAsDefault)
+        self.certificateFlow.teamIsDefault = self.signedInAsDefault
+        if self.signedInAsDefault {
+            AuthManager.shared.mirrorCredentialsToGlobal(forAccountID: account.identifier)
+        } else {
+            AuthManager.shared.cacheAuthenticatedSession(session, team: team, forAccountID: account.identifier)
+        }
         reportProgress(stepWeight * 2)
 
         let authResult = try await self.provision(
@@ -358,6 +384,18 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
                     // Không tự thử lại, để người dùng bấm Đăng nhập lại tay.
                     throw serverUnavailableError
                 }
+                if let classification = SignInFailure.classify(error) {
+                    switch classification {
+                    case .identityRejected, .identityMismatch, .rateLimited:
+                        // NVD 1.2 build 1: lỗi danh tính máy (-80046/-80045)
+                        // hoặc giới hạn đăng nhập (-22411) — hỏi lại mật khẩu
+                        // vô ích, thoát vòng lặp (P5) và báo lỗi tiếng Việt
+                        // đã chuẩn hoá thay vì hỏi lại mật khẩu vô hạn.
+                        throw SignInFailure.normalized(error)
+                    case .serverUnavailable, .endpointUnavailable:
+                        break
+                    }
+                }
                 await handler.handleSignInResult(.failure(error))
             }
         }
@@ -365,31 +403,87 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
     
     private func signIn(appleID: String, password: String) async throws -> (ALTAccount, ALTAppleAPISession) {
         self.appleIDEmailAddress = appleID
-        
-        let anisetteData = try await self.getAnisetteData()
+
+        var anisetteData = try await self.getAnisetteData()
         let handler = self.signInHandler
-        
+
         let xcodeVersion = await AnisetteConfigManager.shared.resolvedXcodeVersion()
 
-        let (account, session) = try await AuthManager.shared.signIn(
-            appleID: appleID,
-            password: password,
-            anisetteData: anisetteData,
-            xcodeVersion: xcodeVersion,
-            accountRepairHandler: { url, message in
-                await handler.accountRepair(url: url, message: message)
-            },
-            verificationHandler: { request in
-                try await handler.verificationCode(for: request)
+        // NVD 1.2 build 1 (SuperStore §1.5, gioi han theo bao cao §5.1):
+        // thu lai dang nhap Apple toi da 3 lan, CHI khi loi thuoc dang tam
+        // thoi phia may chu (SignInFailure.shouldRetryOnAnotherServer).
+        // Loi danh tinh (-80046/-80045) va gioi han (-22411) khong thu lai
+        // ma nem ra de authenticationLoop thoat (P5). Moi lan thu lai chi
+        // lay Anisette tu may chu thanh cong gan nhat, khong quet lai ca
+        // danh sach (giu ngan sach 2 luot quet moi lan dang nhap); lay
+        // lai that bai thi dung tiep du lieu Anisette cu.
+        var lastError: Error?
+        for attempt in 1...3 {
+            if attempt > 1 {
+                if self.isCancelled { throw OperationError.cancelled }
+                SideSign.AnisetteDataManager.shared.clearCache()
+                try await Task.sleep(nanoseconds: UInt64((attempt - 1) * 2) * 1_000_000_000)
+                await handler.signInStatus("Apple chưa phản hồi. Đang thử lại (lần \(attempt)/3)…")
+                if let lastServer = URL(string: UserDefaults.standard.menuAnisetteURL) {
+                    if let freshData = try? await AnisetteProvider.fetchFromServer(lastServer, handler: self.anisetteServerHandler) {
+                        anisetteData = freshData
+                    } else {
+                        debugLog("[SignInOperation] Re-fetching Anisette from last successful server failed. Reusing previous Anisette data for retry...")
+                    }
+                }
             }
-        )
-        
-        AuthManager.shared.adsid = session.dsid
-        AuthManager.shared.xcodeToken = session.authToken
-        AuthManager.shared.currentAppleID = appleID
-        AuthManager.shared.password = password
-        
-        return (account, session)
+
+            do {
+                let (account, session) = try await AuthManager.shared.signIn(
+                    appleID: appleID,
+                    password: password,
+                    anisetteData: anisetteData,
+                    xcodeVersion: xcodeVersion,
+                    accountRepairHandler: { url, message in
+                        await handler.accountRepair(url: url, message: message)
+                    },
+                    verificationHandler: { request in
+                        try await handler.verificationCode(for: request)
+                    }
+                )
+
+                // NVD 1.2 build 1: luu thong tin dang nhap vao khoang
+                // rieng cua tai khoan vua dang nhap (`account.<id>.*`),
+                // giu nguyen cert rieng da co (neu co). Slot global chi
+                // duoc dong bo khi tai khoan nay la mac dinh —
+                // startAuthentication lam sau khi biet team
+                // (mirrorCredentialsToGlobal).
+                var credentials = Keychain.shared.credentials(forAccount: account.identifier) ?? Keychain.AccountCredentials()
+                credentials.email = appleID
+                credentials.password = password
+                credentials.adsid = session.dsid
+                credentials.xcodeToken = session.authToken
+                Keychain.shared.setCredentials(credentials, forAccount: account.identifier)
+
+                return (account, session)
+            } catch {
+                lastError = error
+                guard SignInFailure.shouldRetryOnAnotherServer(error), attempt < 3, !self.isCancelled else {
+                    throw error
+                }
+                debugLog("[SignInOperation] Apple sign-in attempt \(attempt) failed with retryable error. Retrying...")
+            }
+        }
+
+        throw lastError ?? OperationError.unknownResult
+    }
+
+    /// True khi tai khoan nay duoc dat lam mac dinh: chua co tai khoan
+    /// active nao trong DB, hoac chinh tai khoan nay von da active.
+    private func shouldMakeDefault(accountIdentifier: String) async -> Bool {
+        await DatabaseManager.shared.persistentContainer.performBackgroundTask { context in
+            if DatabaseManager.shared.activeAccount(in: context) == nil {
+                return true
+            }
+            let request = Account.fetchRequest() as NSFetchRequest<Account>
+            request.predicate = NSPredicate(format: "%K == %@", #keyPath(Account.identifier), accountIdentifier)
+            return (try? context.fetch(request).first?.isActiveAccount) ?? false
+        }
     }
 
 
@@ -427,7 +521,8 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
         return SignInResult(
             team: team,
             certificate: resolvedCertificate,
-            session: session
+            session: session,
+            isDefaultAccount: self.signedInAsDefault
         )
     }
     
@@ -558,6 +653,14 @@ private extension SignInOperation {
         let selectedTeam: ALTTeam
         if teams.count == 1 {
             selectedTeam = teams[0]
+        } else if let targetID = self.context.accountID ?? account.identifier,
+                  let matching = teams.filter({ $0.account?.identifier == targetID }),
+                  matching.count == 1 {
+            // NVD 1.2 build 1: dang nhap cho mot tai khoan cu the (hoac
+            // dang nhap lai) thi uu tien team cua chinh tai khoan do thay
+            // vi hoi chon team; mo ho chi khi co nhieu team khop.
+            self.debugLog("[SignInOperation] Multiple teams found (\(teams.count)). Using the team of the signing account (\(targetID)).")
+            selectedTeam = matching[0]
         } else {
             self.debugLog("[SignInOperation] Multiple teams found (\(teams.count)). Prompting user for team selection...")
             selectedTeam = try await self.signInHandler.resolveTeam(teams)

@@ -57,7 +57,7 @@ final class InstallAppOperation: BasePipelineOperation<InstallAppOperationContex
         let backgroundContext = self.context.dbBackgroundContext
         
         self.setProgress(10)
-        let authTeam = try await AuthManager.shared.getAuthenticatedTeam()
+        let authTeam = try await AuthManager.shared.getAuthenticatedTeam(accountID: self.context.accountID)
         do {
             let installedApp = try await installApp(
                 in: backgroundContext,
@@ -250,6 +250,12 @@ final class InstallAppOperation: BasePipelineOperation<InstallAppOperationContex
             if let team = Team.first(satisfying: teamPredicate, in: backgroundContext) {
                 installedApp.team = team
             }
+            // NVD 1.2 build 1: ghi nho tai khoan da ky app nay, de lan
+            // gia han sau dung dung team/cert cua tai khoan do. Mac dinh
+            // (cai moi): tai khoan cua team vua ky.
+            installedApp.signingAccountID = authTeam.account?.identifier
+                ?? self.context.accountID
+                ?? installedApp.signingAccountID
             if let storeApp {
                 let storeAppInContext = backgroundContext.object(with: storeApp.objectID) as? StoreApp
                 installedApp.storeApp = storeAppInContext
@@ -363,8 +369,14 @@ final class InstallAppOperation: BasePipelineOperation<InstallAppOperationContex
             fetchRequest.includesPendingChanges = false
             
             // Only free-cert-signed apps count against the free limit
+            // NVD 1.2 build 1: gioi han 3 app mien phi tinh theo tung
+            // tai khoan — chi dem cac app do cung tai khoan nay ky
+            // (resolvedSigningAccountID). Mac dinh (nil): tai khoan
+            // mac dinh hien tai.
+            let signingAccountID = self.context.accountID ?? installedApp.resolvedSigningAccountID
             var activeApps = InstalledApp.fetch(fetchRequest, in: backgroundContext)
                                          .filter { ($0.team?.type ?? .unknown) == .free }
+                                         .filter { $0.resolvedSigningAccountID == signingAccountID }
             
             if !activeApps.contains(installedApp) {
                 let activeAppsCount = activeApps.map { $0.requiredActiveSlots }.reduce(0, +)

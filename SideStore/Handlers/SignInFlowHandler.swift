@@ -177,10 +177,15 @@ class SignInFlowHandler: AnyObject, SignInHandler, AnisetteServerHandler {
 
     @MainActor
     private func showErrorRetryAlert(message: String) async throws -> Bool {
+        // NVD 1.2 build 1: Apple tra trang loi HTML thay vi phan hoi 2FA —
+        // hien mot cau tieng Viet ngan thay vi hien nguyen trang HTML.
+        let displayMessage = SignInFailure.looksLikeMarkup(message)
+            ? "Apple trả về trang lỗi thay vì phản hồi xác minh. Hãy thử lại."
+            : message
         return try await withCheckedThrowingContinuation { continuation in
             let alert = UIAlertController(
                 title: NSLocalizedString("Verification Failed", comment: ""),
-                message: message,
+                message: displayMessage,
                 preferredStyle: .alert
             )
             
@@ -697,7 +702,9 @@ class SignInFlowHandler: AnyObject, SignInHandler, AnisetteServerHandler {
             throw OperationError.invalidParameters("SignInFlowHandler: Cannot resolve resign prompt because presenting view controller is unavailable")
         }
 
-        let isFreeTeam = try await AuthManager.shared.getAuthenticatedTeam().type == .free
+        // NVD 1.2 build 1: team cua tai khoan dang dang nhap (context
+        // mang accountID tu SignInOperation), khong phai team mac dinh.
+        let isFreeTeam = try await AuthManager.shared.getAuthenticatedTeam(accountID: context.accountID).type == .free
 
         return try await withCheckedThrowingContinuation { continuation in
             var hasResumed = false
@@ -749,6 +756,17 @@ class SignInFlowHandler: AnyObject, SignInHandler, AnisetteServerHandler {
             self.navigationController.setViewControllers([viewController], animated: false)
             anchorVC?.present(self.navigationController, animated: true)
         }
+    }
+
+    // NVD 1.2 build 1: chuyen dong trang thai Anisette/dang nhap xuong
+    // man hinh dang nhap (neu dang mo); gia han nen khong co man hinh
+    // thi presentedAuthVC nil nen khong lam gi — an toan.
+    func anisetteStatus(_ message: String) async {
+        self.presentedAuthVC?.showSignInStatus(message)
+    }
+
+    func signInStatus(_ message: String) async {
+        self.presentedAuthVC?.showSignInStatus(message)
     }
 
     @MainActor

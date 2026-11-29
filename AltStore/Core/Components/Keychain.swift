@@ -174,4 +174,80 @@ public class Keychain
         try? self.keychain.removeAll()
         debugLog("[Keychain] All Keychain items cleared.")
     }
+
+    // MARK: - NVD 1.2 build 1: thong tin dang nhap theo tung tai khoan
+    //
+    // Moi tai khoan Apple ID co khoang Keychain rieng, khoa theo
+    // Account.identifier: `account.<id>.<field>` (6 field giong cac slot
+    // global). Slot global giu nguyen lam ban sao cua tai khoan mac dinh
+    // (tai khoan active) de code cu khong doi hanh vi. Chi Anisette
+    // (identifier/adiPb), deviceUDID va cert nhap tay (importedCert_*)
+    // van dung chung toan cuc theo thiet bi — dung chung nhu cu.
+
+    public struct AccountCredentials: Sendable {
+        public var email: String?
+        public var password: String?
+        public var adsid: String?
+        public var xcodeToken: String?
+        public var signingCertificate: Data?
+        public var signingCertificatePassword: String?
+
+        public var canAuthenticate: Bool {
+            email != nil && (password != nil || xcodeToken != nil)
+        }
+
+        public init(email: String? = nil, password: String? = nil, adsid: String? = nil,
+                    xcodeToken: String? = nil, signingCertificate: Data? = nil,
+                    signingCertificatePassword: String? = nil) {
+            self.email = email
+            self.password = password
+            self.adsid = adsid
+            self.xcodeToken = xcodeToken
+            self.signingCertificate = signingCertificate
+            self.signingCertificatePassword = signingCertificatePassword
+        }
+    }
+
+    private static func accountKey(_ accountID: String, field: String) -> String {
+        "account.\(accountID).\(field)"
+    }
+
+    public func credentials(forAccount accountID: String) -> AccountCredentials? {
+        let creds = AccountCredentials(
+            email: try? self.keychain.getString(Self.accountKey(accountID, field: "appleIDEmailAddress")),
+            password: try? self.keychain.getString(Self.accountKey(accountID, field: "appleIDPassword")),
+            adsid: try? self.keychain.getString(Self.accountKey(accountID, field: "appleIDAdsid")),
+            xcodeToken: try? self.keychain.getString(Self.accountKey(accountID, field: "appleIDXcodeToken")),
+            signingCertificate: try? self.keychain.getData(Self.accountKey(accountID, field: "signingCertificate")),
+            signingCertificatePassword: try? self.keychain.getString(Self.accountKey(accountID, field: "signingCertificatePassword"))
+        )
+        guard creds.email != nil || creds.password != nil || creds.adsid != nil
+                || creds.xcodeToken != nil || creds.signingCertificate != nil else { return nil }
+        return creds
+    }
+
+    public func setCredentials(_ credentials: AccountCredentials, forAccount accountID: String) {
+        self.keychain[Self.accountKey(accountID, field: "appleIDEmailAddress")] = credentials.email
+        self.keychain[Self.accountKey(accountID, field: "appleIDPassword")] = credentials.password
+        self.keychain[Self.accountKey(accountID, field: "appleIDAdsid")] = credentials.adsid
+        self.keychain[Self.accountKey(accountID, field: "appleIDXcodeToken")] = credentials.xcodeToken
+        if let data = credentials.signingCertificate {
+            try? self.keychain.set(data, key: Self.accountKey(accountID, field: "signingCertificate"))
+        } else {
+            try? self.keychain.remove(Self.accountKey(accountID, field: "signingCertificate"))
+        }
+        self.keychain[Self.accountKey(accountID, field: "signingCertificatePassword")] = credentials.signingCertificatePassword
+    }
+
+    public func removeCredentials(forAccount accountID: String) {
+        for field in ["appleIDEmailAddress", "appleIDPassword", "appleIDAdsid",
+                      "appleIDXcodeToken", "signingCertificate", "signingCertificatePassword"] {
+            try? self.keychain.remove(Self.accountKey(accountID, field: field))
+        }
+        debugLog("[Keychain] Cleared per-account credentials for account \(accountID).")
+    }
+
+    public func hasCredentials(forAccount accountID: String) -> Bool {
+        credentials(forAccount: accountID)?.canAuthenticate == true
+    }
 }

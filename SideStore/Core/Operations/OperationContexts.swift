@@ -156,6 +156,9 @@ class OperationContext: WeightedOperationContext
 class StandaloneOperationContext: OperationContext
 {
     let steps: [StandaloneExecutionStep]
+    // NVD 1.2 build 1 (multi-account): tai khoan dich cua thao tac nay
+    // (Account.identifier). Nil = tai khoan mac dinh / tai khoan moi.
+    var accountID: String?
 
     init(steps: [StandaloneExecutionStep], error: Error? = nil, dbBackgroundContext: NSManagedObjectContext)
     {
@@ -176,6 +179,7 @@ class StandaloneOperationContext: OperationContext
     init(context: StandaloneOperationContext)
     {
         self.steps = context.steps
+        self.accountID = context.accountID
         super.init(context: context)
     }
 }
@@ -282,6 +286,10 @@ class InstallAppOperationContext: PipelineOperationContext
     var overrideSigningCertificate: ALTCertificate?
     var overrideProvisioningProfile: ALTProvisioningProfile?
     let activeSigningCertificate: ALTCertificate?
+    // NVD 1.2 build 1 (multi-account): tai khoan ky thao tac nay
+    // (Account.identifier). Nil = tai khoan mac dinh. Pipeline chay dong
+    // thoi nen moi buoc doc tu context, khong dung trang thai chung.
+    var accountID: String?
 
     var targetSigningCertificate: ALTCertificate? {
         overrideSigningCertificate ?? activeSigningCertificate

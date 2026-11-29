@@ -201,6 +201,18 @@ public final class PairingFileManagementViewModel: ObservableObject {
         activeAlert = .deleteConfirmation(proto)
     }
 
+    #if !os(tvOS)
+    // NVD 1.2 build 1 (Xarber §4.2 #11): xuat file ghep noi ra Files de
+    // gui sang may khac / luu du phong. Chi mo hop xuat file, khong doi
+    // file goc.
+    @MainActor
+    public func exportPairingFile(at fileURL: URL) {
+        guard let topVC = UIApplication.shared.topViewController() else { return }
+        let picker = UIDocumentPickerViewController(forExporting: [fileURL], asCopy: true)
+        topVC.present(picker, animated: true)
+    }
+    #endif
+
     public func deletePairingFile(for proto: PairingProtocol) {
         PairingFileManager.shared.deletePairingFile(for: proto)
         refresh()

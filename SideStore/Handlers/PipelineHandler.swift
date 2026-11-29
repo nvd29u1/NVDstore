@@ -339,7 +339,7 @@ final class PipelineHandler: PipelineExecutionHandler,
     }
 
     @MainActor
-    func resolveBundleIDOverride(initialBundleID: String) async throws -> (customID: String, appendTeamID: Bool)? {
+    func resolveBundleIDOverride(initialBundleID: String, accountID: String?) async throws -> (customID: String, appendTeamID: Bool)? {
         guard let presenter = self.activePresenter else {
             return (initialBundleID, true)
         }
@@ -353,7 +353,7 @@ final class PipelineHandler: PipelineExecutionHandler,
             preferredStyle: .alert
         )
         
-        let team = try await AuthManager.shared.getAuthenticatedTeam()
+        let team = try await AuthManager.shared.getAuthenticatedTeam(accountID: accountID)
         debugLog("[PipelineHandler] resolveBundleIDOverride: initialBundleID='\(initialBundleID)', teamID='\(team.identifier)', isAuthenticated=\(AuthManager.shared.isAuthenticated)")
         let teamID = team.identifier
         guard !teamID.isEmpty else {

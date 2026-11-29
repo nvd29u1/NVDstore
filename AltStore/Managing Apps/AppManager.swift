@@ -565,7 +565,66 @@ final class AppManager: ObservableObject, @unchecked Sendable
         
         actualGroup.activeTask = Task.detached {
             do {
-                try await self.pipelineRunner.perform(installedApps.map { .refresh($0) }, handler: pipelineHandler, group: actualGroup)
+                // NVD 1.2 build 1: neu bat "chi bat VPN khi gia han" thi bat
+                // LocalDevVPN truoc khi gia han roi tat ngay sau do. Cac
+                // truong hop khong ap dung (nen/EMProxy/remote/VPN da bat)
+                // chay y nhu cu — xem RefreshVPNController.
+                try await RefreshVPNController.shared.withVPNIfNeeded {
+                    // NVD 1.2 build 1 (multi-account): chia app theo tai
+                    // khoan da ky (resolvedSigningAccountID) roi gia han
+                    // tung nhom doc lap — mot tai khoan loi (het phien,
+                    // bi thu hoi cert, vuot gioi han 3 app) chi anh huong
+                    // app cua chinh no. Mot nhom thi chay duong cu.
+                    let partitions = Dictionary(grouping: installedApps, by: { $0.resolvedSigningAccountID ?? "" })
+                    if partitions.count <= 1 {
+                        actualGroup.accountID = installedApps.first?.resolvedSigningAccountID
+                        try await self.pipelineRunner.perform(installedApps.map { .refresh($0) }, handler: pipelineHandler, group: actualGroup)
+                    } else {
+                        actualGroup.progress.totalUnitCount = Int64(installedApps.count * 100)
+                        actualGroup.isCellularRefreshGroup = installedApps.count >= 2 && CellularRefreshManager.shared.isCellularMode
+                        try await withThrowingTaskGroup(of: Void.self) { taskGroup in
+                            for (accountID, apps) in partitions {
+                                taskGroup.addTask {
+                                    // Moi nhom con co SharedPipelineContext
+                                    // rieng (RefreshGroup moi) — cache
+                                    // appIDs/appGroups + batch profile theo
+                                    // nhom; dbContext dung chung voi nhom cha.
+                                    let child = RefreshGroup(dbContext: actualGroup.dbContext)
+                                    child.accountID = accountID.isEmpty ? nil : accountID
+                                    child.isCellularRefreshGroup = actualGroup.isCellularRefreshGroup
+                                    child.beginInstallationHandler = actualGroup.beginInstallationHandler
+                                    actualGroup.progress.addChild(child.progress, withPendingUnitCount: Int64(apps.count * 100))
+                                    child.completionHandler = { results in
+                                        for (bundleID, result) in results {
+                                            actualGroup.set(result, forAppWithBundleIdentifier: bundleID)
+                                        }
+                                    }
+                                    do {
+                                        try await self.pipelineRunner.perform(apps.map { .refresh($0) }, handler: pipelineHandler, group: child)
+                                    } catch {
+                                        // perform() da ghi loi tung app vao
+                                        // child.results (qua defer); gop
+                                        // ve nhom cha, khong nem ra ngoai
+                                        // de nhom khac van chay tiep.
+                                        for (bundleID, result) in child.results {
+                                            actualGroup.set(result, forAppWithBundleIdentifier: bundleID)
+                                        }
+                                    }
+                                }
+                            }
+                            while let _ = try await taskGroup.next() {}
+                        }
+                        // Co nhom loi thi ghi loi dau tien vao nhom cha
+                        // (ket qua tung app da gop day du o tren).
+                        if let firstFailure = actualGroup.results.values.compactMap({ result -> Error? in
+                            if case .failure(let error) = result { return error }
+                            return nil
+                        }).first {
+                            actualGroup.error = firstFailure
+                        }
+                        await MainActor.run { actualGroup.completionHandler?(actualGroup.results) }
+                    }
+                }
             } catch {
                 actualGroup.error = error
                 let results = Dictionary(uniqueKeysWithValues: installedApps.map { ($0.bundleIdentifier, Result<InstalledApp, Error>.failure(error)) })

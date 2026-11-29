@@ -313,6 +313,17 @@ final class PipelineRunner: Sendable
     private func performPipeline(for operation: AppOperation, handler: PipelineExecutionHandler, group: RefreshGroup, operationsCount: Int = 1) async throws -> InstalledApp
     {
         let pipelineSteps = PipelineStepDefinition.steps(for: operation)
+        // NVD 1.2 build 1 (multi-account): tai khoan ky thao tac nay —
+        // app nho trong resolvedSigningAccountID, neu khong co thi lay
+        // accountID cua nhom (gia han da chia nhom). Cert uu tien slot
+        // rieng cua tai khoan do, roi ve cert global neu chua co.
+        let operationAccountID = (operation.app as? InstalledApp)?.resolvedSigningAccountID ?? group.accountID
+        let activeSigningCert: ALTCertificate?
+        if let operationAccountID, let perAccountCert = CertificateManager.shared.certificate(forAccountID: operationAccountID) {
+            activeSigningCert = perAccountCert
+        } else {
+            activeSigningCert = CertificateManager.shared.activeCertificate?.certificate
+        }
         let context = InstallAppOperationContext(
             pipelineSteps: pipelineSteps,
             bundleIdentifier: operation.bundleIdentifier,
@@ -320,8 +331,9 @@ final class PipelineRunner: Sendable
             sharedContext: group.sharedContext,
             handler: handler,
             additionalEntitlements: defaultEntitlements,
-            activeSigningCertificate: CertificateManager.shared.activeCertificate?.certificate
+            activeSigningCertificate: activeSigningCert
         )
+        context.accountID = operationAccountID
         context.isCellularRefreshGroup = group.isCellularRefreshGroup
         context.groupOperationsCount = operationsCount
         

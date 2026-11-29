@@ -299,6 +299,7 @@
 "OK" = "OK";
 "On-Device Sideloading" = "Sideload ngay trên thiết bị";
 "Onboarding reset for next launch" = "Đã đặt lại màn hình giới thiệu cho lần mở sau";
+"Only enable VPN during refresh" = "Chỉ bật VPN khi gia hạn";
 "Open" = "Mở";
 "Open %@" = "Mở %@";
 "Open Apple Account" = "Mở tài khoản Apple";
@@ -564,6 +565,7 @@
 "Cached unzipped app bundles stored in NVDstore's private container. These are used during automatic background refreshes and resigns." = "Các gói ứng dụng đã giải nén được lưu trong vùng chứa riêng của NVDstore. Chúng dùng cho gia hạn nền và ký lại tự động.";
 "If deleted, NVDstore will require the original IPA file during reinstall, backup, resign, or refresh procedures. Are you sure you want to delete the cached app bundle for “\\(appName)” ?" = "Nếu xóa, NVDstore sẽ cần lại tệp IPA gốc khi cài lại, sao lưu, ký lại hoặc gia hạn. Bạn có chắc muốn xóa gói ứng dụng đã lưu trong đệm của “\\(appName)”?";
 "This will permanently delete all \\(viewModel.profiles.count) provisioning profile(s) for team '\\(viewModel.team?.name ?? \"\")' on Apple's developer portal. NVDstore will automatically generate fresh profiles on next app install or refresh." = "Thao tác này sẽ xóa vĩnh viễn tất cả \\(viewModel.profiles.count) hồ sơ provisioning của nhóm '\\(viewModel.team?.name ?? \"\")' trên cổng Apple Developer. NVDstore sẽ tự tạo hồ sơ mới khi cài đặt hoặc gia hạn ứng dụng lần sau.";
+"When \"Only enable VPN during refresh\" is on, the VPN is switched on for the refresh and off again afterwards. It only applies when the connection mode is LocalDevVPN (not EMProxy/WireGuard, not a remote server). The background daily refresh still needs the VPN left on (or EMProxy)." = "Khi bật \"Chỉ bật VPN khi gia hạn\", VPN được bật lên để gia hạn rồi tắt ngay sau đó. Chỉ áp dụng khi chế độ kết nối là LocalDevVPN (không áp dụng EMProxy/WireGuard hay máy chủ remote). Gia hạn nền hằng ngày vẫn cần VPN bật sẵn (hoặc EMProxy).";
 "When NVDstore triggers JIT, SideJITServer sends the debug attach signal and enables Just-In-Time execution instantly." = "Khi NVDstore kích hoạt JIT, SideJITServer gửi tín hiệu debug attach và bật thực thi Just-In-Time ngay lập tức.";
 "**Settings -> apps -> NVDstore -> LocalNetworkAccess = toggle on**" = "**Cài đặt -> ứng dụng -> NVDstore -> Truy cập mạng nội bộ = bật**";
 "This will delete all stored pairing files (both **Lockdown** and **Remote Pairing**). You will need to re-pair or re-import a pairing file and restart NVDstore." = "Thao tác này sẽ xóa mọi tệp ghép nối đã lưu (cả **Lockdown** và **Remote Pairing**). Bạn sẽ cần ghép nối lại hoặc nhập lại tệp ghép nối và khởi động lại NVDstore.";
@@ -1239,3 +1241,14 @@
 "Refresh Status" = "Trạng thái gia hạn";
 "Manage" = "Quản lý";
 "Loading…" = "Đang tải…";
+
+/* NVD 1.2 build 1 — Da tai khoan */
+"Accounts" = "Tài khoản";
+"Delete Account" = "Xóa tài khoản";
+"Delete account %@? Apps signed by this account will not refresh until the account is added again." = "Xóa tài khoản %@? Các app do tài khoản này ký sẽ không gia hạn được nữa cho đến khi thêm lại tài khoản.";
+"Each app remembers the account that signed it. Accounts refresh independently — a problem with one account does not affect the others." = "Mỗi app nhớ tài khoản đã ký nó. Các tài khoản gia hạn độc lập — một tài khoản gặp sự cố không ảnh hưởng tài khoản khác.";
+"Set as Default Account" = "Đặt làm tài khoản mặc định";
+"Account set as default." = "Đã đặt làm tài khoản mặc định.";
+"Change Signing Account" = "Đổi tài khoản ký";
+"Could not change the signing account." = "Không đổi được tài khoản ký.";
+"No apps signed by this account yet." = "Chưa có app nào do tài khoản này ký.";

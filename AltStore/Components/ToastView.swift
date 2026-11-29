@@ -124,7 +124,9 @@ class ToastView: UIControl
 
     convenience init(error: Error, mode: InfoMode)
     {
-        let error = error as NSError
+        // NVD 1.2 build 1: chuan hoa loi dang nhap/Anisette thanh cau
+        // tieng Viet ngan gon truoc khi hien toast (giu nguyen tieu de goc).
+        let error = SignInFailure.normalizedForDisplay(error) as NSError
         let mode = mode == .fullError ? ErrorProcessing.InfoMode.fullError : ErrorProcessing.InfoMode.localizedDescription
 
         let text = error.localizedTitle ?? NSLocalizedString("Operation Failed", comment: "")

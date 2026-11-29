@@ -21,7 +21,7 @@ final class ResignAppOperation: BasePipelineOperation<InstallAppOperationContext
         }
         try await super.executePreconditionCheck(parentProgress: parentProgress)
         
-        let team = try await AuthManager.shared.getAuthenticatedTeam()
+        let team = try await AuthManager.shared.getAuthenticatedTeam(accountID: self.context.accountID)
         guard
             let appBundle = self.context.targetAppBundle,
             let profiles = self.context.provisioningProfiles,
@@ -96,7 +96,16 @@ final class ResignAppOperation: BasePipelineOperation<InstallAppOperationContext
         var additionalValues: [String: Any] = [Bundle.Info.urlTypes: allURLSchemes]
 
         if targetAppBundle.isAltStoreApp {
-            if let activeCert = CertificateManager.shared.activeCertificate {
+            // NVD 1.2 build 1: uu tien cert rieng cua tai khoan da ky app
+            // nay; mac dinh (accountID nil) thi dung cert global nhu cu.
+            let activeCert: ActiveSigningCertificate?
+            if let accountID = self.context.accountID {
+                activeCert = CertificateManager.shared.activeSigningCertificate(forAccountID: accountID)
+                    ?? CertificateManager.shared.activeCertificate
+            } else {
+                activeCert = CertificateManager.shared.activeCertificate
+            }
+            if let activeCert {
                 additionalValues[Bundle.Info.certificateID] = activeCert.serialNumber
                 let certURL = appBundle.fileURL.appendingPathComponent("ALTCertificate.p12")
                 try activeCert.p12Data.write(to: certURL, options: .atomic)

@@ -14,7 +14,7 @@ public final class MaintenanceManager {
     public static let shared = MaintenanceManager()
 
     // Increment this counter whenever you want to trigger another maintenance pass in future updates
-    public static let currentMaintenanceCounter = 9
+    public static let currentMaintenanceCounter = 10
 
     public static let maintenanceCounterFileName = ".maintenance_counter"
 
@@ -89,6 +89,44 @@ public final class MaintenanceManager {
                 // cua kenh beta, khong xoa tai khoan, chung chi hay app da cai.
                 UserDefaults.standard.isBetaUpdatesEnabled = false
                 UserDefaults.standard.betaUdpatesTrack = ReleaseTrackType.stable.description
+            case 10:
+                // NVD 1.2 build 1: go 4 may chu Anisette da ngung hoat dong
+                // (port SuperStore repairAnisetteServers, dieu chinh theo
+                // NVD). Neu may chu dang chon bi go hoac khong con trong
+                // danh sach thi chuyen ve may chu mac dinh
+                // mac-ani.jkcoxson.com neu con song, neu khong thi may chu
+                // song dau tien, neu khong con may nao thi giu nguyen.
+                // LECH BAT BUOC so voi SuperStore: chi xoa cache Anisette,
+                // KHONG xoa adi.pb (build 6 giu blob de dung lai sau khi
+                // khoi dong lai may khi phien ADI ket). Khong doi
+                // menuAnisetteList, khong xoa tai khoan/chung chi/app.
+                let retiredAnisetteServers = [
+                    "https://ani.sidestore.io",
+                    "https://ani.sidestore.app",
+                    "https://win.ani.sidestore.io",
+                    "http://5.249.163.88:6969",
+                ]
+                let storedServers = await AnisetteServersManager.shared.loadLocalServers()
+                let aliveServers = storedServers.filter { !retiredAnisetteServers.contains($0.address) }
+                // Lay URL dang chon TRUOC khi luu: saveLocalServers tu
+                // chuyen menuAnisetteURL ve may song dau tien neu URL hien
+                // tai khong con trong danh sach — doc sau khi luu thi mat
+                // co hoi uu tien may chu mac dinh mac-ani.jkcoxson.com.
+                let currentURLBeforeSave = UserDefaults.standard.menuAnisetteURL
+                if aliveServers.count != storedServers.count {
+                    await AnisetteServersManager.shared.saveLocalServers(aliveServers)
+                }
+                let currentURL = currentURLBeforeSave
+                let aliveAddresses = aliveServers.filter { !$0.isHidden }.map(\.address)
+                if !aliveAddresses.contains(currentURL) {
+                    let defaultURL = AppConstants.Anisette.Servers.defaultServerURL
+                    if aliveAddresses.contains(defaultURL) {
+                        UserDefaults.standard.menuAnisetteURL = defaultURL
+                    } else if let first = aliveAddresses.first {
+                        UserDefaults.standard.menuAnisetteURL = first
+                    }
+                }
+                AnisetteDataManager.shared.clearCache()
             default:
                 break
             }

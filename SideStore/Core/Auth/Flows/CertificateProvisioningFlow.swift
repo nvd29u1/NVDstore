@@ -19,6 +19,22 @@ final class CertificateProvisioningFlow: @unchecked Sendable {
     weak var handler: CertificateProvisioningHandler?
     let skipCertificateProvisioning: Bool
     private(set) var portalCertificates: [ALTX509Certificate]?
+
+    // NVD 1.2 build 1: true = team dang ky thuoc tai khoan mac dinh (cert
+    // luu vao slot global nhu cu); false = tai khoan phu (cert luu vao
+    // slot rieng `account.<id>.signingCertificate`, khong cham global).
+    // SignInOperation dat truoc khi goi provision().
+    var teamIsDefault = true
+
+    /// Cert dang dung cua team nay: mac dinh thi lay global, tai khoan
+    /// phu thi lay slot rieng (co the nil neu tai khoan do chua co cert).
+    private func activeCertificateForTeam(_ team: ALTTeam) -> ALTCertificate? {
+        if teamIsDefault {
+            return CertificateManager.shared.activeCertificate?.certificate
+        }
+        guard let accountID = team.account?.identifier else { return nil }
+        return CertificateManager.shared.certificate(forAccountID: accountID)
+    }
     
     init(handler: CertificateProvisioningHandler? = nil, skipCertificateProvisioning: Bool = false) {
         self.handler = handler
@@ -48,7 +64,7 @@ final class CertificateProvisioningFlow: @unchecked Sendable {
     }
     
     private func performCertificateResolution(for team: ALTTeam) async throws -> ALTCertificate? {
-        let activeCert = CertificateManager.shared.activeCertificate?.certificate
+        let activeCert = activeCertificateForTeam(team)
         let isCustomCert = activeCert?.data.map { data in
             let details = parseCertificate(derData: data)
             return !details.subject.contains(team.identifier) && !details.issuer.contains(team.identifier)
@@ -61,7 +77,13 @@ final class CertificateProvisioningFlow: @unchecked Sendable {
             return activeCert
         } else {
             let certificate = try await self.fetchCertificate(for: team)
-            try CertificateManager.shared.setActiveCertificate(certificate)
+            if self.teamIsDefault {
+                try CertificateManager.shared.setActiveCertificate(certificate)
+            } else if let accountID = team.account?.identifier {
+                // NVD 1.2 build 1: tai khoan phu — cert vao slot rieng,
+                // khong ghi de cert global cua tai khoan mac dinh.
+                try CertificateManager.shared.storeCertificate(certificate, forAccountID: accountID)
+            }
             return certificate
         }
     }
@@ -81,10 +103,12 @@ final class CertificateProvisioningFlow: @unchecked Sendable {
         
         let mainBundleCertSerial = Bundle.main.object(forInfoDictionaryKey: Bundle.Info.certificateID) as? String
         
-        if let activeCert = CertificateManager.shared.activeCertificate,
+        // NVD 1.2 build 1: tai khoan phu dung cert rieng cua no (khong
+        // phai cert global cua tai khoan mac dinh).
+        if let activeCert = activeCertificateForTeam(team),
            let certificate = portalCertificates.first(where: { $0.serialNumber == activeCert.serialNumber }) 
         {
-            var keyStoreCert = activeCert.certificate
+            var keyStoreCert = activeCert
             keyStoreCert.machineIdentifier = certificate.machineIdentifier
 
             if let mainBundleCertSerial = mainBundleCertSerial, 

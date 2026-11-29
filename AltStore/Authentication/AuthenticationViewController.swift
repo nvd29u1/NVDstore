@@ -26,6 +26,19 @@ final class AuthenticationViewController: UIViewController
     
     @IBOutlet private var scrollView: UIScrollView!
     @IBOutlet private var contentStackView: UIStackView!
+
+    // NVD 1.2 build 1: dong trang thai dang nhap (dang thu may chu khac,
+    // dang lam moi danh sach, dang thu lai...). An mac dinh, chi hien khi
+    // co thong bao tu SignInFlowHandler.
+    private let signInStatusLabel: UILabel = {
+        let label = UILabel()
+        label.font = .preferredFont(forTextStyle: .footnote)
+        label.textColor = .secondaryLabel
+        label.textAlignment = .center
+        label.numberOfLines = 0
+        label.isHidden = true
+        return label
+    }()
     
     override func viewDidLoad()
     {
@@ -88,6 +101,8 @@ final class AuthenticationViewController: UIViewController
         
         self.appleIDTextField.delegate = self
         self.passwordTextField.delegate = self
+
+        self.contentStackView.addArrangedSubview(self.signInStatusLabel)
 
         NotificationCenter.default.addObserver(self, selector: #selector(AuthenticationViewController.textFieldDidChangeText(_:)), name: UITextField.textDidChangeNotification, object: self.appleIDTextField)
         NotificationCenter.default.addObserver(self, selector: #selector(AuthenticationViewController.textFieldDidChangeText(_:)), name: UITextField.textDidChangeNotification, object: self.passwordTextField)
@@ -183,6 +198,7 @@ private extension AuthenticationViewController
             case .failure(let error as NSError):
                 debugLog("AuthenticationViewController: Authentication failed with error: \(error)")
                 DispatchQueue.main.async {
+                    self.showSignInStatus(nil)
                     let error = error.withLocalizedTitle(NSLocalizedString("Failed to Sign In", comment: ""))
                     let toastView = ToastView(error: error)
                     toastView.show(in: self)
@@ -196,6 +212,7 @@ private extension AuthenticationViewController
                 
             case .success((let account, let session)):
                 DispatchQueue.main.async {
+                    self.showSignInStatus(nil)
                     UIView.performWithoutAnimation {
                         let title = NSLocalizedString("Authenticated", comment: "")
                         let image = UIImage(systemName: "checkmark.circle.fill")
@@ -216,6 +233,7 @@ private extension AuthenticationViewController
     
     @IBAction func cancel(_ sender: UIBarButtonItem)
     {
+        self.showSignInStatus(nil)
         self.dismiss(animated: true) { [weak self] in
             self?.completionHandler?(nil)
         }
@@ -266,6 +284,22 @@ extension AuthenticationViewController: UITextFieldDelegate
 
 extension AuthenticationViewController
 {
+    // NVD 1.2 build 1: hien/xoa dong trang thai dang nhap. Goi duoc tu
+    // bat ky luong nao (tu dong ve main thread neu can).
+    func showSignInStatus(_ message: String?)
+    {
+        let updateStatus = { [weak self] in
+            guard let self else { return }
+            self.signInStatusLabel.text = message
+            self.signInStatusLabel.isHidden = message == nil
+        }
+        if Thread.isMainThread {
+            updateStatus()
+        } else {
+            DispatchQueue.main.async(execute: updateStatus)
+        }
+    }
+
     @objc func textFieldDidChangeText(_ notification: Notification)
     {
         self.update()

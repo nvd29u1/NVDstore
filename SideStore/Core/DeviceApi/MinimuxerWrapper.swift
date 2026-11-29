@@ -247,7 +247,12 @@ func getDeviceConnectionMode() async -> DeviceConnectionMode {
 
 public func isMinimuxerReady() async -> Result<Bool, MinimuxerError> {
     let isEnabled = CellularRefreshManager.shared.isEnabled
-    return await minimuxer.core.isReady(withNetworkCheck: !isEnabled)
+    // NVD 1.2 build 1 (Xarber §4.4): bo qua kiem tra Wi-Fi khi tunnel
+    // LocalDevVPN dang mo — hotspot/airplane-mode loopback van toi duoc
+    // thiet bi khi khong co Wi-Fi. Chi thay doi bao cao readiness, khong
+    // cham discovery/peer (khong sua FetchUDID).
+    let isTunnelUp = Minimuxer.shared.network.activeInterfaces.contains(where: { $0.name.lowercased().hasPrefix("utun") && $0.ip.hasPrefix("10.7.") })
+    return await minimuxer.core.isReady(withNetworkCheck: !isEnabled && !isTunnelUp)
 }
 
 public func ensureMinimuxerReady() async throws {

@@ -58,6 +58,16 @@ public final class CertificateManager: @unchecked Sendable {
     
     /// Loads active signing certificate from Keychain into memory.
     @discardableResult
+    /// Cert dang ky cua mot tai khoan (khong phai mac dinh), dang
+    /// ActiveSigningCertificate de co ca p12Data. Nil khi tai khoan do
+    /// chua co cert rieng. Khong cham cache `activeCertificate`.
+    public func activeSigningCertificate(forAccountID accountID: String) -> ActiveSigningCertificate? {
+        guard let credentials = Keychain.shared.credentials(forAccount: accountID),
+              let data = credentials.signingCertificate else { return nil }
+        guard let cert = try? Self.parse(data, password: credentials.signingCertificatePassword) else { return nil }
+        return ActiveSigningCertificate(certificate: cert, p12Data: data, password: credentials.signingCertificatePassword)
+    }
+
     public func loadActiveCertificate() throws -> ActiveSigningCertificate? {
         guard let data = Keychain.shared.signingCertificate else {
             debugLog("[CertificateManager] loadActiveCertificate: No signingCertificate data found in Keychain.")
@@ -114,6 +124,41 @@ public final class CertificateManager: @unchecked Sendable {
         debugLog("[CertificateManager] clearActiveCertificate: Clearing active certificate.")
         self.activeCertificate = nil
         Keychain.shared.clearCertificates()
+    }
+
+    // MARK: - NVD 1.2 build 1: chung chi ky theo tung tai khoan
+    //
+    // Moi tai khoan giu cert p12 rieng trong slot Keychain
+    // `account.<id>.signingCertificate`. Slot global (`signingCertificate`)
+    // chi la ban sao cua tai khoan mac dinh. Doc/ghi o day khong cham
+    // cache `activeCertificate` (cache do van la cua mac dinh).
+
+    /// Doc cert cua mot tai khoan (khong phai mac dinh) tu slot rieng.
+    public func certificate(forAccountID accountID: String) -> ALTCertificate? {
+        guard let credentials = Keychain.shared.credentials(forAccount: accountID),
+              let data = credentials.signingCertificate else { return nil }
+        return try? Self.parse(data, password: credentials.signingCertificatePassword)
+    }
+
+    /// Luu cert vao slot rieng cua mot tai khoan (giu nguyen cac field
+    /// thong tin dang nhap khac cua tai khoan do).
+    public func storeCertificate(_ cert: ALTCertificate, forAccountID accountID: String) throws {
+        let password = getPassword(for: cert)
+        let p12Data = try Self.convert(cert, password: password)
+        var credentials = Keychain.shared.credentials(forAccount: accountID) ?? Keychain.AccountCredentials()
+        credentials.signingCertificate = p12Data
+        credentials.signingCertificatePassword = password
+        Keychain.shared.setCredentials(credentials, forAccount: accountID)
+        saveCertificate(cert)
+        debugLog("[CertificateManager] Stored signing certificate (serial: \(cert.serialNumber)) for account \(accountID).")
+    }
+
+    /// Xoa cert rieng cua mot tai khoan.
+    public func clearCertificate(forAccountID accountID: String) {
+        var credentials = Keychain.shared.credentials(forAccount: accountID) ?? Keychain.AccountCredentials()
+        credentials.signingCertificate = nil
+        credentials.signingCertificatePassword = nil
+        Keychain.shared.setCredentials(credentials, forAccount: accountID)
     }
     
     // MARK: - Certificate Encoding Helpers

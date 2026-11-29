@@ -17,6 +17,9 @@ final class RefreshGroup: NSObject
     let progress = Progress.discreteProgress(totalUnitCount: 100)
     var error: Error?
     var isCellularRefreshGroup: Bool = false
+    // NVD 1.2 build 1 (multi-account): tai khoan ky cac app trong nhom
+    // nay (Account.identifier). Nil = tai khoan mac dinh / chua phan tach.
+    var accountID: String?
     let operationStartTime: CFAbsoluteTime = CFAbsoluteTimeGetCurrent()
     
     var completionHandler: (([String: Result<InstalledApp, Error>]) -> Void)?

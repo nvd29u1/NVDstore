@@ -119,6 +119,10 @@ public final class AppBootManager {
     public nonisolated func performBootSequence() async {
         debugLog("[AppBootManager] performBootSequence() entered")
         defer { debugLog("[AppBootManager] performBootSequence() exited") }
+
+        // NVD 1.2 build 1: neu lan gia han truoc bi tat giua chung khi VPN
+        // dang bat (co nvdVPNEnabledByRefresh), tat VPN sau 8 giay.
+        RefreshVPNController.shared.cleanupVPNOnLaunchIfNeeded()
         
         async let jitCheck: Void = {
             debugLog("[AppBootManager] performBootSequence(): JIT check starting")

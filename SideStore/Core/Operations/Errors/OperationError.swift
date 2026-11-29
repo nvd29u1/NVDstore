@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SideSign
 
 public enum OperationError: LocalizedError, CustomNSError, Sendable, Equatable {
     case noInstalledApps
@@ -43,6 +44,18 @@ public enum OperationError: LocalizedError, CustomNSError, Sendable, Equatable {
     case pledgeInactive(appName: String)
     case SideJITIssue(error: String)
     case unknownUDID(reason: String)
+
+    // NVD 1.2 build 1: loi dang nhap/Anisette than thien (port tu
+    // SuperStore, chuoi tieng Viet — xem SignInFailure ben duoi).
+    case anisetteServerUnavailable(attempted: Int, lastStatusCode: Int?)
+    case anisetteIdentityRejected
+    case anisetteIdentityMismatch
+    case signInRateLimited
+    case signInEndpointUnavailable(statusCode: Int?)
+
+    // NVD 1.2 build 1: loi khi bat LocalDevVPN de gia han (che do "chi
+    // bat VPN khi gia han"). `reason` la cau tieng Viet day du.
+    case refreshVPNFailed(reason: String)
 
     public static var cancelled: CancellationError { CancellationError() }
 
@@ -115,6 +128,23 @@ public enum OperationError: LocalizedError, CustomNSError, Sendable, Equatable {
             return "An error occurred while using SideJIT: \(error)"
         case .unknownUDID(let reason):
             return "SideStore could not determine this device's UDID: \(reason)\n\nPlease replace your pairing using iloader or idevice_pair."
+        case .anisetteServerUnavailable(let attempted, let lastStatusCode):
+            let statusText = lastStatusCode.map { " (mã HTTP cuối: \($0))" } ?? ""
+            if attempted <= 1 {
+                return "Máy chủ Anisette không phản hồi\(statusText).\n\nLỗi thường do máy chủ gặp sự cố, không phải do tài khoản. Thử lại sau vài phút hoặc chọn máy chủ khác trong Cài đặt → Máy chủ Anisette."
+            }
+            return "Đã thử \(attempted) máy chủ Anisette nhưng không máy chủ nào phản hồi\(statusText).\n\nLỗi thường do máy chủ gặp sự cố, không phải do tài khoản. Thử lại sau vài phút hoặc chọn máy chủ khác trong Cài đặt → Máy chủ Anisette."
+        case .anisetteIdentityRejected:
+            return "Apple từ chối danh tính máy dùng để đăng nhập (mã -80046).\n\nMáy chủ Anisette đã tạo dữ liệu danh tính mà Apple không còn chấp nhận, thường gặp ở máy chủ Anisette chạy trên Android.\n\nChuyển sang máy chủ Anisette chạy trên macOS hoặc bật On-Device Anisette trong Cài đặt → Máy chủ Anisette, rồi đăng nhập lại."
+        case .anisetteIdentityMismatch:
+            return "Apple từ chối đăng nhập vì dữ liệu Anisette không khớp với máy mà nó khai báo (mã -80045).\n\nLỗi này xảy ra khi dữ liệu danh tính và thông tin máy đến từ hai nguồn khác nhau.\n\nDùng một máy chủ Anisette cố định, đặt lại danh tính Anisette trong Cài đặt → Máy chủ Anisette, rồi đăng nhập lại."
+        case .signInRateLimited:
+            return "Apple đang giới hạn đăng nhập đối với tài khoản hoặc thiết bị này (mã -22411).\n\nĐã đăng nhập hoặc nhập mã xác minh quá nhiều lần trong thời gian ngắn. Thử lại liên tục sẽ kéo dài thời gian bị chặn.\n\nChờ khoảng 1 giờ rồi đăng nhập lại."
+        case .signInEndpointUnavailable(let statusCode):
+            let statusText = statusCode.map { " (HTTP \($0))" } ?? ""
+            return "Máy chủ đăng nhập của Apple trả về trang lỗi thay vì phản hồi\(statusText).\n\nThường là sự cố tạm thời phía Apple hoặc máy chủ Anisette đang gặp sự cố.\n\nChờ một lát rồi thử lại, hoặc chọn máy chủ Anisette khác trong Cài đặt → Máy chủ Anisette."
+        case .refreshVPNFailed(let reason):
+            return reason
         }
     }
 
@@ -134,8 +164,202 @@ public enum OperationError: LocalizedError, CustomNSError, Sendable, Equatable {
             return NSLocalizedString("Make sure LocalDevVPN is connected and running!", comment: "")
         case .noConnection:
             return NSLocalizedString("Connect to a Wi-Fi network, Bridge or a Wired network connection!", comment: "")
+        case .anisetteServerUnavailable:
+            return NSLocalizedString("Chọn máy chủ Anisette khác, hoặc thử lại sau.", comment: "")
+        case .anisetteIdentityRejected, .anisetteIdentityMismatch:
+            return NSLocalizedString("Dùng máy chủ Anisette chạy trên macOS hoặc On-Device Anisette, và không đổi máy chủ liên tục.", comment: "")
+        case .signInRateLimited:
+            return NSLocalizedString("Chờ khoảng 1 giờ rồi đăng nhập lại.", comment: "")
+        case .signInEndpointUnavailable:
+            return NSLocalizedString("Thử lại sau, hoặc đổi máy chủ Anisette.", comment: "")
         default:
             return nil
         }
+    }
+}
+
+// MARK: - NVD 1.2 build 1: phan loai loi dang nhap (port tu SuperStore)
+//
+// Dich loi tho tu Apple/may chu Anisette thanh 5 loi tieng Viet o tren.
+// LECH BAT BUOC so voi SuperStore: classify() KHONG map "-45063" /
+// "ADIProvisioningStart" thanh loi may chu — loi ADI local -45063
+// thuoc ve build 6 (SignInOperation.isLocalADIError) va phai duoc
+// kiem tra truoc moi phan loai nao o day.
+
+public enum AppleSignInErrorCodes {
+    public static let anisetteRejected = -80046
+    public static let machineIdentityMismatch = -80045
+    public static let rateLimited = -22411
+}
+
+public enum SignInFailure {
+    public enum Classification {
+        case serverUnavailable(statusCode: Int?)
+        case endpointUnavailable(statusCode: Int?)
+        case identityRejected
+        case identityMismatch
+        case rateLimited
+
+        public var statusCode: Int? {
+            switch self {
+            case .serverUnavailable(let code), .endpointUnavailable(let code):
+                return code
+            default:
+                return nil
+            }
+        }
+
+        public var isServerSide: Bool {
+            switch self {
+            case .serverUnavailable, .endpointUnavailable:
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    public static func classify(_ error: Error) -> Classification? {
+        let error = unwrapped(error)
+
+        if let serverError = error as? SideSign.ServerError {
+            switch serverError {
+            case .underlyingError(let code, _):
+                switch code {
+                case AppleSignInErrorCodes.anisetteRejected:
+                    return .identityRejected
+                case AppleSignInErrorCodes.machineIdentityMismatch:
+                    return .identityMismatch
+                case AppleSignInErrorCodes.rateLimited:
+                    return .rateLimited
+                default:
+                    return nil
+                }
+            case .invalidResponseFormat(let raw), .badServerResponse(_, let raw):
+                if looksLikeMarkup(raw) {
+                    return .endpointUnavailable(statusCode: statusCode(in: raw))
+                }
+                return nil
+            case .missingKey:
+                return nil
+            }
+        }
+
+        if let anisetteError = error as? SideSign.AnisetteError {
+            switch anisetteError {
+            case .badServerResponse(let statusCode, let payload):
+                if statusCode >= 500 || statusCode == 429 || statusCode <= 0 || looksLikeMarkup(payload) {
+                    return .serverUnavailable(statusCode: statusCode > 0 ? statusCode : nil)
+                }
+                return nil
+            case .invalidAnisetteData:
+                return .serverUnavailable(statusCode: nil)
+            default:
+                return nil
+            }
+        }
+
+        return nil
+    }
+
+    public static func shouldRetryOnAnotherServer(_ error: Error) -> Bool {
+        let error = unwrapped(error)
+
+        if error is URLError {
+            return true
+        }
+        if let anisetteError = error as? SideSign.AnisetteError {
+            switch anisetteError {
+            case .outdatedV1Server, .invalidURL:
+                return true
+            default:
+                break
+            }
+        }
+        guard let classification = classify(error) else {
+            return false
+        }
+        switch classification {
+        case .serverUnavailable, .endpointUnavailable:
+            return true
+        case .identityRejected, .identityMismatch, .rateLimited:
+            return false
+        }
+    }
+
+    public static func normalized(_ error: Error) -> Error {
+        guard let classification = classify(error) else {
+            return error
+        }
+        switch classification {
+        case .serverUnavailable(let statusCode):
+            return OperationError.anisetteServerUnavailable(attempted: 1, lastStatusCode: statusCode)
+        case .endpointUnavailable(let statusCode):
+            return OperationError.signInEndpointUnavailable(statusCode: statusCode)
+        case .identityRejected:
+            return OperationError.anisetteIdentityRejected
+        case .identityMismatch:
+            return OperationError.anisetteIdentityMismatch
+        case .rateLimited:
+            return OperationError.signInRateLimited
+        }
+    }
+
+    /// Nhu normalized(), nhung giu lai tieu de goc cua loi (vd "Failed
+    /// to Sign In" tren toast) thay vi de tieu de mac dinh.
+    public static func normalizedForDisplay(_ error: Error) -> Error {
+        let normalized = normalized(error)
+        guard normalized is OperationError, !(error is OperationError),
+              let title = (error as NSError).localizedTitle else {
+            return normalized
+        }
+        return (normalized as NSError).withLocalizedTitle(title)
+    }
+
+    /// Tom tat ngan cho debug log: ma HTTP neu co, neu khong thi 120
+    /// ky tu dau cua mo ta loi.
+    public static func logSummary(_ error: Error) -> String {
+        if let classification = classify(error), let statusCode = classification.statusCode {
+            return "HTTP \(statusCode) (trang lỗi HTML)"
+        }
+        let description = error.localizedDescription
+        if description.count > 120 {
+            return String(description.prefix(120)) + "…"
+        }
+        return description
+    }
+
+    public static func looksLikeMarkup(_ payload: String) -> Bool {
+        let head = payload.lowercased().prefix(512)
+        return head.contains("<html") || head.contains("<!doctype") || head.contains("<body") || head.contains("<head")
+    }
+
+    /// Tim so 3 chu so dau tien trong khoang 100–599 (chi de hien thi;
+    /// co the doc nham mot con so khong phai ma HTTP).
+    public static func statusCode(in payload: String) -> Int? {
+        var current = ""
+        func flush() -> Int? {
+            defer { current = "" }
+            guard current.count == 3, let code = Int(current), (100...599).contains(code) else { return nil }
+            return code
+        }
+        for character in payload {
+            if character.isNumber {
+                current.append(character)
+                if current.count > 3 {
+                    current = ""
+                }
+            } else if let code = flush() {
+                return code
+            }
+        }
+        return flush()
+    }
+
+    private static func unwrapped(_ error: Error) -> Error {
+        if let wrapped = error as? ALTWrappedError {
+            return unwrapped(wrapped.wrappedError)
+        }
+        return error
     }
 }

@@ -145,6 +145,15 @@ public class InstalledApp: BaseEntity, InstalledAppProtocol
     @NSManaged public var storeBuildVersion: String?
     @NSManaged public var certificateStatusRaw: String?
     @NSManaged public var appBundleFingerprint: String?
+    // NVD 1.2 build 1 (multi-account): tai khoan Apple ID da ky app nay.
+    // Nil voi app cai tu ban cu — backfill tu team.account o lan mo dau
+    // tien sau khi cap nhat (AccountManager.performStartupMigrations).
+    @NSManaged public var signingAccountID: String?
+
+    /// Tai khoan ky app nay; app cu chua backfill thi lay tu team.
+    public var resolvedSigningAccountID: String? {
+        signingAccountID ?? team?.account?.identifier
+    }
     
     public var certificateStatus: CertificateStatus {
         get {

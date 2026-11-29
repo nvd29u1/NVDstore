@@ -21,7 +21,7 @@ final class SyncAppIDsOperation: BaseStandaloneOperation<StandaloneOperationCont
         }
         try await super.executePreconditionCheck(parentProgress: parentProgress)
         
-        let team = try await AuthManager.shared.getAuthenticatedTeam()
+        let team = try await AuthManager.shared.getAuthenticatedTeam(accountID: self.context.accountID)
         
         self.setProgress(10)
         
