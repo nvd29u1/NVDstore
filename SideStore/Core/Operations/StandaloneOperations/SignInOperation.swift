@@ -433,6 +433,16 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
                 }
             }
 
+            // NVD 1.2 build 2 (port lekhanh9): dong bo GrandSlam
+            // User-Agent theo Anisette userAgent khi khong co
+            // sidesign-config.json (tuc nguoi dung khong ghi de
+            // header tay). Chay moi lan thu dang nhap vi
+            // anisetteData co the duoc lay lai o lan thu 2-3; khong
+            // cham vong thu lai 3 lan cua build 1.
+            if !SideSignConfigManager.shared.hasConfigFile() && !anisetteData.userAgent.isEmpty {
+                DeveloperPortal.shared.customHeaders.grandSlam.userAgent = anisetteData.userAgent
+            }
+
             do {
                 let (account, session) = try await AuthManager.shared.signIn(
                     appleID: appleID,

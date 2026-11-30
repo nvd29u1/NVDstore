@@ -93,7 +93,7 @@ public actor AnisetteConfigManager {
         }
     }
     
-    public func loadServerHeaders() -> [String: String] {
+    public nonisolated func loadServerHeaders() -> [String: String] {
         if let data = try? Data(contentsOf: serverHeadersFileURL),
            let headers = try? Foundation.JSONDecoder().decode([String: String].self, from: data) {
             return headers
@@ -130,15 +130,46 @@ public actor AnisetteConfigManager {
             return config
         }()
 
-        let resolvedClientInfo   = (udClientInfo?.isEmpty == false ? udClientInfo : fileConfig?.clientInfo) ?? AppConstants.Anisette.defaultClientInfo
-        let resolvedUserAgent    = (udUserAgent?.isEmpty == false ? udUserAgent : fileConfig?.userAgent) ?? AppConstants.Anisette.defaultUserAgent
-        let resolvedDeviceID     = (udDeviceID?.isEmpty == false ? udDeviceID : fileConfig?.customDeviceID)
-        let resolvedLocalUserID  = (udLocalUserID?.isEmpty == false ? udLocalUserID : fileConfig?.customLocalUserID)
-        let resolvedLocale       = (udLocale?.isEmpty == false ? udLocale : fileConfig?.customLocale)
-        let resolvedTimeZone     = (udTimeZone?.isEmpty == false ? udTimeZone : fileConfig?.customTimeZone)
-        let resolvedXcode        = (udXcodeVersion?.isEmpty == false ? udXcodeVersion : fileConfig?.customXcodeVersion)
-        let resolvedSerialNumber = (udSerialNumber?.isEmpty == false ? udSerialNumber : fileConfig?.customSerialNumber)
-        let resolvedRoutingInfo  = (udRoutingInfo?.isEmpty == false ? udRoutingInfo : fileConfig?.customRoutingInfo)
+        let serverHeaders = loadServerHeaders()
+        let serverClientInfo = serverHeaders["client_info"] ?? serverHeaders["clientInfo"] ?? serverHeaders["X-MMe-Client-Info"] ?? serverHeaders["X-Mme-Client-Info"]
+        let serverUserAgent = serverHeaders["user_agent"] ?? serverHeaders["userAgent"] ?? serverHeaders["User-Agent"]
+        let serverRoutingInfo = serverHeaders["X-Apple-I-MD-RINFO"] ?? serverHeaders["routingInfo"] ?? serverHeaders["customRoutingInfo"]
+
+        // NVD 1.2 build 2 (port lekhanh9): thu tu du phong — cau
+        // hinh nguoi dung (UserDefaults/file) truoc, header may chu
+        // sau, literal mac dinh build 7 cuoi cung. Thu tu nay giu
+        // quyen uu tien cho cau hinh nguoi dung dat tay; header may
+        // chu chi la du phong khi chua co cau hinh.
+        let rawClientInfo = (udClientInfo?.isEmpty == false ? udClientInfo : fileConfig?.clientInfo)
+        var resolvedClientInfo = Self.normalizedClientInfo(rawClientInfo)
+        if resolvedClientInfo.isEmpty {
+            resolvedClientInfo = Self.normalizedClientInfo(serverClientInfo)
+        }
+        if resolvedClientInfo.isEmpty {
+            resolvedClientInfo = AppConstants.Anisette.defaultClientInfo
+        }
+
+        let rawUserAgent = (udUserAgent?.isEmpty == false ? udUserAgent : fileConfig?.userAgent)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        var resolvedUserAgent = rawUserAgent ?? ""
+        if resolvedUserAgent.isEmpty {
+            resolvedUserAgent = serverUserAgent?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        }
+        if resolvedUserAgent.isEmpty {
+            resolvedUserAgent = AppConstants.Anisette.defaultUserAgent
+        }
+
+        let resolvedDeviceID     = (udDeviceID?.isEmpty == false ? udDeviceID : fileConfig?.customDeviceID)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedLocalUserID  = (udLocalUserID?.isEmpty == false ? udLocalUserID : fileConfig?.customLocalUserID)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedLocale       = (udLocale?.isEmpty == false ? udLocale : fileConfig?.customLocale)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedTimeZone     = (udTimeZone?.isEmpty == false ? udTimeZone : fileConfig?.customTimeZone)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedXcode        = (udXcodeVersion?.isEmpty == false ? udXcodeVersion : fileConfig?.customXcodeVersion)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedSerialNumber = (udSerialNumber?.isEmpty == false ? udSerialNumber : fileConfig?.customSerialNumber)?.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        let rawRoutingInfo = (udRoutingInfo?.isEmpty == false ? udRoutingInfo : fileConfig?.customRoutingInfo)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        var resolvedRoutingInfo  = (rawRoutingInfo?.isEmpty == false ? rawRoutingInfo : serverRoutingInfo?.trimmingCharacters(in: .whitespacesAndNewlines))
+        if resolvedRoutingInfo == nil || resolvedRoutingInfo?.isEmpty == true {
+            resolvedRoutingInfo = "33883392"
+        }
 
         return AnisetteConfig(
             clientInfo: resolvedClientInfo,
@@ -153,17 +184,54 @@ public actor AnisetteConfigManager {
         )
     }
 
+    /// Cat khoang trang va chuan hoa client info (port lekhanh9,
+    /// da cung hoa cho build 7).
+    ///
+    /// NVD 1.2 build 2 — BAO VE BUILD 7: Apple tra 503 voi header
+    /// X-Mme-Client-Info chua "macOS;" tu 20/11/2026, phai la
+    /// "Mac OS X;". Ham nay viet lai moi token "macOS;" thanh
+    /// "Mac OS X;"; neu sau do van con "macOS" o dang khac thi tra
+    /// ve chuoi trong de ben goi roi ve nguon du phong tiep theo
+    /// (cuoi cung la literal mac dinh build 7). Nho vay khong
+    /// duong nao trong loadConfig co the tra ra header chua
+    /// "macOS;".
+    public static func normalizedClientInfo(_ clientInfo: String?) -> String {
+        guard let clientInfo = clientInfo else { return "" }
+        var trimmed = clientInfo.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return ""
+        }
+        if trimmed.contains("com.apple.dt.Xcode") {
+            trimmed = trimmed.replacingOccurrences(of: "com.apple.dt.Xcode", with: "com.apple.akd")
+        }
+        if trimmed.range(of: "macOS;", options: .caseInsensitive) != nil {
+            trimmed = trimmed.replacingOccurrences(of: "macOS;", with: "Mac OS X;", options: .caseInsensitive)
+        }
+        if trimmed.range(of: "macOS", options: .caseInsensitive) != nil {
+            return ""
+        }
+        return trimmed
+    }
+
     public func makeRequestHeaders() -> AnisetteRequestHeaders {
         let config = loadConfig()
+        // NVD 1.2 build 2 (port lekhanh9, sua loi -80045): luon
+        // dien deviceID/localUserID/routingInfo (truoc day chi dien
+        // khi nguoi dung dat tay). deviceID mac dinh la UUID thiet
+        // bi da luu (chu hoa); localUserID mac dinh la base64 cua
+        // deviceID; routingInfo mac dinh "33883392".
+        let resolvedDevID = (config.customDeviceID?.isEmpty == false ? config.customDeviceID : nil) ?? resolveDeviceIdentifier().uuidString.uppercased()
+        let resolvedLU = (config.customLocalUserID?.isEmpty == false ? config.customLocalUserID : nil) ?? Data(resolvedDevID.utf8).base64EncodedString()
+        let resolvedRinfo = (config.customRoutingInfo?.isEmpty == false ? config.customRoutingInfo : nil) ?? "33883392"
         return AnisetteRequestHeaders().with {
             $0.clientInfo = config.clientInfo.isEmpty ? AppConstants.Anisette.defaultClientInfo : config.clientInfo
             $0.userAgent  = config.userAgent.isEmpty ? AppConstants.Anisette.defaultUserAgent : config.userAgent
-            if let customLU = config.customLocalUserID, !customLU.isEmpty { $0.localUserID = customLU }
-            if let customDev = config.customDeviceID, !customDev.isEmpty { $0.deviceID = customDev }
+            $0.deviceID = resolvedDevID
+            $0.localUserID = resolvedLU
+            $0.routingInfo = resolvedRinfo
             if let loc = config.customLocale, !loc.isEmpty { $0.locale = loc }
             if let tz = config.customTimeZone, !tz.isEmpty { $0.timeZone = tz }
             if let serial = config.customSerialNumber, !serial.isEmpty { $0.serialNumber = serial }
-            if let routing = config.customRoutingInfo, !routing.isEmpty { $0.routingInfo = routing }
         }
     }
 
@@ -257,9 +325,21 @@ public actor AnisetteConfigManager {
         ud.customAnisetteRoutingInfo  = nil
         deleteConfigFile()
 
+        // NVD 1.2 build 2 (port lekhanh9): khi dat lai mac dinh,
+        // giu header may chu da luu lam du phong truoc khi roi ve
+        // literal mac dinh build 7.
+        let serverHeaders = loadServerHeaders()
+        let serverClientInfo = serverHeaders["client_info"] ?? serverHeaders["clientInfo"] ?? serverHeaders["X-MMe-Client-Info"] ?? serverHeaders["X-Mme-Client-Info"]
+        let serverUserAgent = serverHeaders["user_agent"] ?? serverHeaders["userAgent"] ?? serverHeaders["User-Agent"]
+
+        let fallbackCI = Self.normalizedClientInfo(serverClientInfo)
+        let resolvedCI = fallbackCI.isEmpty ? AppConstants.Anisette.defaultClientInfo : fallbackCI
+        let fallbackUA = serverUserAgent?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let resolvedUA = fallbackUA.isEmpty ? AppConstants.Anisette.defaultUserAgent : fallbackUA
+
         let config = AnisetteConfig(
-            clientInfo: AppConstants.Anisette.defaultClientInfo,
-            userAgent: AppConstants.Anisette.defaultUserAgent
+            clientInfo: resolvedCI,
+            userAgent: resolvedUA
         )
         return config
     }

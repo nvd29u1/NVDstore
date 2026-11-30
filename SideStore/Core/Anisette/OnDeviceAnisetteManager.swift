@@ -66,19 +66,41 @@ public actor OnDeviceAnisetteManager {
 
         let mode = AnisetteMode.remoteODA(sourceURL: sourceURL, fallbackURL: fallbackURL)
 
-        let (anisetteData, newAdiPb) = try await provider.fetchAnisetteData(
+        var (anisetteData, newAdiPb) = try await provider.fetchAnisetteData(
             mode: mode,
             identifier: identifierUUID,
             existingAdiBlob: existingAdiPbData,
             headers: headers
         )
 
+        // NVD 1.2 build 2 (port lekhanh9, sua loi -80045): dam bao
+        // du lieu tra ve luon mang clientInfo/userAgent/routingInfo
+        // da xu ly; routingInfo mac dinh "33883392" khi trong; sua
+        // localUserID khi trong hoac toan so 0 (base64 cua deviceID).
+        // Khong doi cach xu ly adi.pb cua build 6/1.2 (chi luu blob
+        // moi, KHONG bao gio xoa adi.pb o day).
+        if let targetClientInfo = headers.clientInfo, !targetClientInfo.isEmpty {
+            anisetteData.clientInfo = targetClientInfo
+        }
+        if let targetUserAgent = headers.userAgent, !targetUserAgent.isEmpty {
+            anisetteData.userAgent = targetUserAgent
+        }
+        if let targetRouting = headers.routingInfo, !targetRouting.isEmpty {
+            anisetteData.routingInfo = targetRouting
+        } else if anisetteData.routingInfo.isEmpty {
+            anisetteData.routingInfo = "33883392"
+        }
+        if anisetteData.localUserID.isEmpty || anisetteData.localUserID.contains("0000000000") {
+            let devID = anisetteData.deviceID.isEmpty ? identifierUUID.uuidString.uppercased() : anisetteData.deviceID
+            anisetteData.localUserID = Data(devID.utf8).base64EncodedString()
+        }
+
         if let freshBlob = newAdiPb {
             AnisetteConfigManager.shared.anisetteAdiBlob = freshBlob.base64EncodedString()
             debugLog("[OnDeviceAnisetteManager] [Fetch] Fresh local provisioning completed -> saved new adi.pb (\(freshBlob.count) bytes) to Keychain")
         }
 
-        debugLog("[OnDeviceAnisetteManager] [Fetch] SUCCESS: AnisetteData generated successfully.")
+        debugLog("[OnDeviceAnisetteManager] [Fetch] SUCCESS: AnisetteData generated successfully. ClientInfo: \(anisetteData.clientInfo), UserAgent: \(anisetteData.userAgent)")
         return anisetteData
     }
 }

@@ -13,7 +13,26 @@ enum AnisetteProvider {
     static func fetch(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
         if UserDefaults.standard.useOnDeviceAnisette {
             debugLog("[AnisetteProvider] Fetching anisette via On-Device Anisette (ODA)...")
-            return try await OnDeviceAnisetteManager.shared.fetchAnisetteData()
+            do {
+                return try await OnDeviceAnisetteManager.shared.fetchAnisetteData()
+            } catch {
+                // NVD 1.2 build 2 (port lekhanh9): ODA that bai thi
+                // fallback sang may chu remote thay vi nem thang. Di
+                // dung duong remote san co (fetchRemote ->
+                // fetchAnisetteDataWithFailover cua SideSign), khong
+                // tao vong failover thu hai. Ngoai tru loi ADI local
+                // (-45063 "Pending ADI session"): phien ADI ket chi
+                // het sau khi khoi dong lai may — nem nguyen de
+                // getAnisetteData() (build 6) xu ly rieng, tranh thu
+                // lai ODA vo ich va tranh xoa adi.pb o duong nay.
+                // odaAlreadyAttempted: true de fetchRemote khong
+                // quay lai ODA nua trong cung lan goi.
+                if SignInOperation.AnisetteProvisioningError.isLocalADIError(error) {
+                    throw error
+                }
+                debugLog("[AnisetteProvider] On-Device Anisette failed (\(error.localizedDescription)). Falling back to remote server...")
+                return try await fetchRemote(handler: handler, odaAlreadyAttempted: true)
+            }
         } else {
             debugLog("[AnisetteProvider] Fetching anisette via remote server...")
             return try await fetchRemote(handler: handler)
@@ -116,6 +135,16 @@ enum AnisetteProvider {
             if let freshBlob = newAdiBlob {
                 AnisetteConfigManager.shared.anisetteAdiBlob = freshBlob.base64EncodedString()
             }
+            // NVD 1.2 build 2 (port lekhanh9): luu header may chu
+            // tra ve de AnisetteConfigManager dung lam nguon du
+            // phong khi khong co cau hinh nguoi dung.
+            if !anisetteData.clientInfo.isEmpty {
+                await AnisetteConfigManager.shared.saveServerHeaders([
+                    "client_info": anisetteData.clientInfo,
+                    "user_agent": anisetteData.userAgent,
+                    "X-Apple-I-MD-RINFO": anisetteData.routingInfo
+                ])
+            }
             return anisetteData
         } catch {
             lastError = error
@@ -153,6 +182,15 @@ enum AnisetteProvider {
                     attempted += secondPassServers.count
                     if let freshBlob = newAdiBlob {
                         AnisetteConfigManager.shared.anisetteAdiBlob = freshBlob.base64EncodedString()
+                    }
+                    // NVD 1.2 build 2 (port lekhanh9): luu header may
+                    // chu tra ve (xem luot 1).
+                    if !anisetteData.clientInfo.isEmpty {
+                        await AnisetteConfigManager.shared.saveServerHeaders([
+                            "client_info": anisetteData.clientInfo,
+                            "user_agent": anisetteData.userAgent,
+                            "X-Apple-I-MD-RINFO": anisetteData.routingInfo
+                        ])
                     }
                     return anisetteData
                 } catch {
@@ -226,6 +264,16 @@ enum AnisetteProvider {
 
         if let freshBlob = newAdiBlob {
             AnisetteConfigManager.shared.anisetteAdiBlob = freshBlob.base64EncodedString()
+        }
+        // NVD 1.2 build 2: luu header may chu tra ve (nhu
+        // fetchRemote) de nguon header may chu luon moi khi dang
+        // nhap thu lai tu may chu thanh cong gan nhat.
+        if !anisetteData.clientInfo.isEmpty {
+            await AnisetteConfigManager.shared.saveServerHeaders([
+                "client_info": anisetteData.clientInfo,
+                "user_agent": anisetteData.userAgent,
+                "X-Apple-I-MD-RINFO": anisetteData.routingInfo
+            ])
         }
         UserDefaults.standard.menuAnisetteURL = server.absoluteString
         return anisetteData
