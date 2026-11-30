@@ -14,7 +14,7 @@ public final class MaintenanceManager {
     public static let shared = MaintenanceManager()
 
     // Increment this counter whenever you want to trigger another maintenance pass in future updates
-    public static let currentMaintenanceCounter = 10
+    public static let currentMaintenanceCounter = 11
 
     public static let maintenanceCounterFileName = ".maintenance_counter"
 
@@ -127,6 +127,16 @@ public final class MaintenanceManager {
                     }
                 }
                 AnisetteDataManager.shared.clearCache()
+            case 11:
+                // NVD 1.2 build 3: cau hinh mac dinh sach cho may da cai —
+                // tat gia han qua 4G (tranh phi du lieu di dong), bat lai
+                // LocalDevVPN, tat EMProxy/WireGuard. Chi chay 1 lan khi
+                // len ban nay (counter-gating); sau do nguoi dung tu bat
+                // lai 4G o tab Quan ly neu can. Khong xoa tai khoan, chung
+                // chi, app da cai, adi.pb hay danh sach may chu Anisette.
+                UserDefaults.standard.isCellularRefreshEnabled = false
+                UserDefaults.standard.useLocalVPN = true
+                UserDefaults.standard.enableEMPforWireguard = false
             default:
                 break
             }
